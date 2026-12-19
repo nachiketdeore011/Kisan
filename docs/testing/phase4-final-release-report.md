@@ -23,6 +23,9 @@
 - Follow-up fix: added the `OrderStatus` Prisma enum import and reran local API typecheck and payment unit tests.
 - Third CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50526559403
 - Third CI failure: worker typecheck could not resolve `@kisan/api/worker-runtime` because API declarations had not been built.
+- Fourth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50526807821
+- Fourth CI failure: three unit suites could not load MinIO because the first stream-json override changed the legacy `stream-json/jsonl/Parser.js` export.
+- Compatibility remediation: added a narrow pnpm patch for stream-json 3.7.0 that restores MinIO's `make()` JSONL parser export; offline audit remains clean.
 - Dependency audit: narrowed transitive overrides were added to `pnpm-workspace.yaml` for `decode-uri-component`, `effect`, `glob`, `minimatch`, and `stream-json`. Offline audit now reports no known vulnerabilities.
 - New CI run is required after pushing this remediation commit.
 
