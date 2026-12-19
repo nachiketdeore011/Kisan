@@ -1,60 +1,120 @@
 # KISAN Natural Foods
 
-Company-owned direct-to-consumer (D2C) e-commerce platform for premium Indian natural pantry essentials—cold-pressed oils, Sendriya Gul, Himalayan pink salt, A2 cow ghee, and allied staples.
+Company-owned direct-to-consumer (D2C) and B2B e-commerce platform for premium Indian natural pantry essentials—cold-pressed oils, organic jaggery (Sendriya Gul), Himalayan pink salt, cow ghee, and allied staples.
 
-> This is a **single-company** storefront. Our company is the sole seller; there is no multi-vendor marketplace functionality.
+> This is a **single-company** storefront. Our company is the sole seller; there is no multi-vendor marketplace functionality. Mineral products such as pink salt are not automatically labelled organic.
 
 ## Prerequisites
 
 - **Node.js**: `>=24.11.0`
 - **pnpm**: `>=12.0.0`
-- **Docker Desktop**: Required for local PostgreSQL and Redis containers
+- **Docker Desktop**: Required for local PostgreSQL, Redis, and MinIO containers
 
 ## Repository Organization
 
 See [docs/project-structure.md](./docs/project-structure.md) for full details on every workspace and folder.
 
-- `apps/web` (`@kisan/web`) — Next.js storefront application
-- `apps/api` (`@kisan/api`) — NestJS API backend
-- `apps/worker` (`@kisan/worker`) — Background job worker
-- `packages/contracts` (`@kisan/contracts`) — Shared API contracts and domain constants
-- `packages/config` (`@kisan/config`) — Shared TypeScript, ESLint, and Prettier configurations
-- `packages/ui` (`@kisan/ui`) — Shared UI design tokens and components
-- `packages/shared` (`@kisan/shared`) — Preserved shared domain and INR currency utilities
-- `infra/docker` — Docker infrastructure documentation and service configs
-- `docs` — Architecture and project documentation
-- `scripts` — Developer and environment check scripts
+- `apps/web` (`@kisan/web`) — Next.js App Router storefront & unified admin console
+- `apps/api` (`@kisan/api`) — NestJS modular monolith API backend (`/api/v1`)
+- `apps/worker` (`@kisan/worker`) — BullMQ background worker daemon
+- `packages/contracts`, `packages/config`, `packages/ui`, `packages/shared`
 
-## Setup
+## Fresh Checkout Setup
 
-1. Verify local runtime versions and environment readiness:
+1. **Install dependencies:**
+   ```bash
+   pnpm install --frozen-lockfile
+   ```
+
+2. **Create local `.env` files (never commit real `.env` files or secrets):**
+   ```bash
+   cp .env.example .env
+   cp apps/api/.env.example apps/api/.env
+   ```
+
+3. **Generate a secure `AUTH_TOKEN_SECRET` (minimum 32 characters):**
+   ```bash
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+   ```
+   Paste the generated value into `AUTH_TOKEN_SECRET=...` inside `apps/api/.env` (and `.env` if needed).
+
+4. **Validate Node.js version & environment configuration (never prints secret values):**
    ```bash
    pnpm env:check
    ```
-2. Copy `.env.example` to `.env` (never commit `.env` or real credentials):
+
+5. **Start local PostgreSQL, Redis, and MinIO via Docker Compose:**
    ```bash
-   cp .env.example .env
-   ```
-3. Install workspace dependencies:
-   ```bash
-   pnpm install
+   pnpm infra:up
    ```
 
-## Root Workspace Scripts
+6. **Generate Prisma client, validate schema, and apply committed migrations:**
+   ```bash
+   pnpm db:generate
+   pnpm db:validate
+   pnpm db:migrate:deploy
+   ```
 
-| Command               | Description                                                    |
-| --------------------- | -------------------------------------------------------------- |
-| `pnpm dev`            | Run `dev` scripts across `apps/*` in parallel                  |
-| `pnpm dev:web`        | Start `@kisan/web` in development mode                         |
-| `pnpm dev:api`        | Start `@kisan/api` in development mode                         |
-| `pnpm dev:worker`     | Start `@kisan/worker` in watch mode                            |
-| `pnpm build`          | Build all packages and apps in dependency order                |
-| `pnpm build:packages` | Build only `packages/*`                                        |
-| `pnpm build:apps`     | Build only `apps/*`                                            |
-| `pnpm lint`           | Run ESLint across workspace packages                           |
-| `pnpm lint:root`      | Run ESLint across the entire repository from root              |
-| `pnpm typecheck`      | Run TypeScript type checks across configured workspaces        |
-| `pnpm test`           | Run tests across configured workspaces                         |
-| `pnpm format`         | Format repository files with Prettier                          |
-| `pnpm format:check`   | Check formatting across the repository without modifying files |
-| `pnpm env:check`      | Validate Node.js version and local `.env` presence             |
+7. **Build packages & apps (required before running `bootstrap:admin` or production worker):**
+   ```bash
+   pnpm build
+   ```
+
+## Bootstrap the First `MAIN_ADMIN` Account (CLI Only)
+
+There is no public admin registration endpoint and no hardcoded default credentials. Supply credentials explicitly in your shell session (never commit them):
+
+**PowerShell:**
+```powershell
+$env:BOOTSTRAP_ADMIN_EMAIL="admin@yourcompany.local"
+$env:BOOTSTRAP_ADMIN_MOBILE="+919876543210"
+$env:BOOTSTRAP_ADMIN_NAME="Main Administrator"
+$env:BOOTSTRAP_ADMIN_EMPLOYEE_REF="EMP-001"
+$env:BOOTSTRAP_ADMIN_PASSWORD="<strong-12+-char-password>"
+pnpm bootstrap:admin
+```
+
+**Bash/macOS/Linux:**
+```bash
+BOOTSTRAP_ADMIN_EMAIL="admin@yourcompany.local" \
+BOOTSTRAP_ADMIN_MOBILE="+919876543210" \
+BOOTSTRAP_ADMIN_NAME="Main Administrator" \
+BOOTSTRAP_ADMIN_EMPLOYEE_REF="EMP-001" \
+BOOTSTRAP_ADMIN_PASSWORD="<strong-12+-char-password>" \
+pnpm bootstrap:admin
+```
+
+- **Idempotency:** Re-running with the same `BOOTSTRAP_ADMIN_EMAIL` syncs `MAIN_ADMIN` role permissions without creating a duplicate account.
+- **Safety guard:** Refuses to create a second `MAIN_ADMIN` account unless `BOOTSTRAP_ALLOW_ADDITIONAL_ADMIN=true` is explicitly set during a controlled recovery procedure.
+- **Recovery:** If locked out, run the command with the existing admin's email after clearing `failed_login_attempts`/`locked_until` directly in PostgreSQL, or explicitly set `BOOTSTRAP_ALLOW_ADDITIONAL_ADMIN=true` to provision a replacement admin and then revoke the old user role.
+
+## API URL Standard
+
+- `NEXT_PUBLIC_API_URL` must be configured as the backend **origin only** (e.g. `http://localhost:4000`).
+- All frontend clients (`business-api.ts`, `commerce-api.ts`, `promotion-api.ts`) route through `apps/web/src/lib/api-url.ts` (`buildApiUrl`), guaranteeing **exact single `/api/v1` prefix** with no `/api/v1/api/v1` duplication.
+
+## Running Locally
+
+| Command | Description |
+| --- | --- |
+| `pnpm dev:api` | Start NestJS API (`http://localhost:4000/api/v1`) |
+| `pnpm dev:web` | Start Next.js storefront (`http://localhost:3000`) |
+| `pnpm dev:worker` | Auto-builds missing `@kisan/api` / worker artifacts, then runs `tsc --watch` + `node --watch` |
+| `pnpm --filter @kisan/worker start:prod` | Start compiled production worker daemon |
+| `pnpm db:health` | Check API readiness endpoint (`/api/v1/health/readiness`) |
+
+## Testing & Playwright E2E
+
+```bash
+# Unit tests (API, worker, web API URL builder)
+pnpm test
+
+# Install Chromium for Playwright (one-time)
+pnpm --filter @kisan/web test:e2e:install
+
+# Run frontend Playwright E2E tests (builds & starts Next.js automatically)
+pnpm test:e2e:web
+
+# Run backend Supertest E2E tests (requires PostgreSQL, Redis, MinIO running)
+pnpm test:e2e:api
+```

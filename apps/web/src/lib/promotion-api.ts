@@ -1,4 +1,5 @@
-import { getApiBaseUrl, getStoredToken, setStoredToken } from './business-api';
+import { buildApiUrl } from './api-url';
+import { getStoredToken, setStoredToken } from './business-api';
 
 export interface PromotionErrorDetail {
   field: string;
@@ -176,7 +177,7 @@ async function promoRequest<T>(
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+  const res = await fetch(buildApiUrl(path), {
     method: options.method ?? 'GET',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

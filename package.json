@@ -25,12 +25,18 @@
     "env:check": "node scripts/check-env.mjs",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose stop postgres",
+    "infra:up": "docker compose up -d postgres redis minio",
+    "infra:down": "docker compose stop postgres redis minio",
     "db:generate": "pnpm --filter @kisan/api prisma:generate",
     "db:validate": "pnpm --filter @kisan/api prisma:validate",
     "db:migrate:dev": "pnpm --filter @kisan/api prisma:migrate:dev",
+    "db:migrate:deploy": "pnpm --filter @kisan/api prisma:migrate:deploy",
     "db:migrate:status": "pnpm --filter @kisan/api prisma:migrate:status",
     "db:studio": "pnpm --filter @kisan/api prisma:studio",
-    "db:health": "pnpm --filter @kisan/api db:health"
+    "db:health": "pnpm --filter @kisan/api db:health",
+    "bootstrap:admin": "pnpm --filter @kisan/api bootstrap:admin",
+    "test:e2e:api": "pnpm --filter @kisan/api test:e2e",
+    "test:e2e:web": "pnpm --filter @kisan/web test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

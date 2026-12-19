@@ -249,13 +249,9 @@ const TOKEN_STORAGE_KEYS = {
   admin: 'kisan_b2b_admin_token',
 } as const;
 
-export function getApiBaseUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
-  if (configured && configured.length > 0) {
-    return configured.replace(/\/+$/, '');
-  }
-  return 'http://localhost:4000/api/v1';
-}
+import { buildApiUrl, getApiBaseUrl } from './api-url';
+
+export { buildApiUrl, getApiBaseUrl };
 
 export function getStoredToken(scope: 'customer' | 'admin'): string {
   if (typeof window === 'undefined') {
@@ -304,7 +300,7 @@ async function requestJson<T>(
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+  const res = await fetch(buildApiUrl(path), {
     method: options.method ?? 'GET',
     headers,
     body: options.formData
@@ -356,7 +352,7 @@ async function downloadBlob(
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
-  const res = await fetch(`${getApiBaseUrl()}${path}`, { headers });
+  const res = await fetch(buildApiUrl(path), { headers });
   if (!res.ok) {
     const parsed = (await res.json().catch(() => null)) as ApiErrorEnvelope | null;
     throw new BusinessApiError(

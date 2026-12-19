@@ -1,4 +1,5 @@
-import { getApiBaseUrl, getStoredToken } from './business-api';
+import { buildApiUrl } from './api-url';
+import { getStoredToken } from './business-api';
 
 export interface ApiErrorEnvelope {
   statusCode: number;
@@ -37,7 +38,6 @@ export async function commerceRequest<T>(
   init: RequestInit = {},
   options: { includeGuestCart?: boolean; scope?: 'customer' | 'admin' } = {},
 ): Promise<T> {
-  const base = getApiBaseUrl().replace(/\/$/, '');
   const scope = options.scope ?? (path.includes('/admin/') ? 'admin' : 'customer');
   const token = getStoredToken(scope);
   const headers = new Headers(init.headers);
@@ -54,7 +54,7 @@ export async function commerceRequest<T>(
     }
   }
 
-  const res = await fetch(`${base}${path}`, { ...init, headers });
+  const res = await fetch(buildApiUrl(path), { ...init, headers });
   const text = await res.text();
   const parsed = text ? (JSON.parse(text) as unknown) : null;
 

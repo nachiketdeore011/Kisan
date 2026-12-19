@@ -81,6 +81,7 @@ export function configureApp(app: NestExpressApplication): AppConfig {
       'Authorization',
       'Idempotency-Key',
       'x-guest-order-token',
+      'x-guest-cart-token',
       'x-request-id',
       'x-correlation-id',
     ],

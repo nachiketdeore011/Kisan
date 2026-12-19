@@ -26,6 +26,7 @@
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:migrate:status": "prisma migrate status",
     "prisma:studio": "prisma studio",
+    "bootstrap:admin": "node dist/scripts/bootstrap-main-admin.js",
     "db:health": "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || process.env.API_PORT || 4000) + '/api/v1/health/readiness').then(async r => { console.log(r.status, await r.text()); process.exit(r.ok ? 0 : 1); }).catch(err => { console.error(err.message); process.exit(1); })\""
   },
   "dependencies": {
