@@ -202,6 +202,7 @@ describe('Task 10.3 Payment Gateway Abstraction & Mock Provider (e2e + PostgreSQ
       }
       await prisma.orderStatusHistory.deleteMany({ where: { orderId: { in: createdOrderIds } } });
       await prisma.orderFulfilment.deleteMany({ where: { orderId: { in: createdOrderIds } } });
+      await prisma.notification.deleteMany({ where: { orderId: { in: createdOrderIds } } });
       await prisma.customerOrder.deleteMany({ where: { id: { in: createdOrderIds } } });
     }
     if (createdUserIds.length > 0) {

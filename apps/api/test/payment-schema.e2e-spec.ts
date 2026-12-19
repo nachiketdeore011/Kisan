@@ -44,6 +44,7 @@ describe('Task 10.1 Payment Database Foundation (PostgreSQL integration)', () =>
       });
     }
     if (createdOrderIds.length > 0) {
+      await prisma.notification.deleteMany({ where: { orderId: { in: createdOrderIds } } });
       await prisma.customerOrder.deleteMany({
         where: { id: { in: createdOrderIds } },
       });

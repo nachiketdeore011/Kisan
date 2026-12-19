@@ -18,7 +18,7 @@
     "build:apps": "pnpm --filter \"./apps/*\" --if-present build",
     "lint": "pnpm -r --if-present lint",
     "lint:root": "eslint .",
-    "typecheck": "pnpm -r --if-present typecheck",
+    "typecheck": "pnpm --filter @kisan/contracts build && pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

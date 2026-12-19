@@ -455,7 +455,17 @@ describe('Task 19 Coupons, Discounts & Promotional Campaigns (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/v1/admin/promotions/campaigns')
         .set('Authorization', `Bearer ${plainStaffToken}`)
-        .send({}),
+        .send({
+          campaignCode: `DENIED_STAFF_${suffix}`,
+          name: 'Denied Staff Campaign',
+          customerDescription: 'Valid payload for RBAC denial',
+          campaignType: PromotionType.COUPON_CODE_DISCOUNT,
+          customerEligibility: PromotionCustomerEligibility.B2C,
+          stackingPolicy: PromotionStackingPolicy.EXCLUSIVE,
+          startsAt: '2026-01-01T00:00:00.000Z',
+          endsAt: '2027-12-31T23:59:59.000Z',
+          rules: [],
+        }),
       403,
       PROMOTION_ERROR_CODES.PROMOTION_PERMISSION_DENIED,
     );
@@ -744,6 +754,11 @@ describe('Task 19 Coupons, Discounts & Promotional Campaigns (e2e)', () => {
     expect(consumedUsage?.usageStatus).toBe(PromotionUsageStatus.CONSUMED);
 
     // GST invoice issuance reconciles discounted order totals via Task 13 GstCalculatorService
+    const activeTaxProfile = await prisma.companyTaxProfile.findFirst({ where: { isActive: true } });
+    await prisma.customerOrder.update({
+      where: { id: firstOrderId },
+      data: { orderStatus: activeTaxProfile?.deliveryTriggerStatus ?? OrderStatus.CONFIRMED },
+    });
     const invoiceService = app.get(InvoiceService);
     const invOutcome = await invoiceService.processAutomaticOrderIssuance(
       firstOrderId,

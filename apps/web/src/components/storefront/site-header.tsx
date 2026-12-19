@@ -108,7 +108,7 @@ export function SiteHeader() {
             aria-label="Select language"
             value={locale}
             onChange={(e) => setLocale(e.target.value as SupportedLocale)}
-            className="rounded-full border border-border bg-background px-2 py-1 text-xs font-medium text-text-secondary"
+            className="hidden rounded-full border border-border bg-background px-2 py-1 text-xs font-medium text-text-secondary sm:block"
           >
             <option value="en">EN</option>
             <option value="mr">मराठी</option>
@@ -134,13 +134,13 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/account"
-            className="rounded-full px-2.5 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-cream hover:text-brand-primary"
+            className="hidden rounded-full px-2.5 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-cream hover:text-brand-primary sm:inline-flex"
           >
             {t('nav.account')}
           </Link>
           <Link
             href="/cart"
-            className="inline-flex items-center rounded-full bg-brand-primary px-3.5 py-1.5 text-xs font-medium text-brand-primary-foreground transition-colors hover:bg-brand-primary-hover"
+            className="hidden items-center rounded-full bg-brand-primary px-3.5 py-1.5 text-xs font-medium text-brand-primary-foreground transition-colors hover:bg-brand-primary-hover sm:inline-flex"
           >
             {t('nav.cart')}
           </Link>
@@ -245,6 +245,19 @@ export function SiteHeader() {
       {mobileOpen && (
         <nav aria-label="Mobile navigation" className="border-t border-border bg-surface lg:hidden">
           <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3">
+            <label className="flex items-center justify-between px-3 py-2 text-sm text-text-secondary">
+              <span>Language</span>
+              <select
+                aria-label="Select language"
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as SupportedLocale)}
+                className="rounded-md border border-border bg-background px-2 py-1 text-sm"
+              >
+                <option value="en">English</option>
+                <option value="mr">मराठी</option>
+                <option value="hi">हिन्दी</option>
+              </select>
+            </label>
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
@@ -269,6 +282,20 @@ export function SiteHeader() {
                 className="rounded-md px-3 py-2 text-sm text-text-secondary hover:bg-surface-cream"
               >
                 Orders
+              </Link>
+              <Link
+                href="/account"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-md px-3 py-2 text-sm text-text-secondary hover:bg-surface-cream"
+              >
+                Account
+              </Link>
+              <Link
+                href="/cart"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-md px-3 py-2 text-sm text-text-secondary hover:bg-surface-cream"
+              >
+                Cart
               </Link>
               <Link
                 href="/admin"

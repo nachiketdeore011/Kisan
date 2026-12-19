@@ -247,6 +247,7 @@ describe('Task 10.2 Payment Idempotency & Lifecycle Services (e2e + PostgreSQL)'
           where: { id: { in: paymentIds } },
         });
       }
+      await prisma.notification.deleteMany({ where: { orderId: { in: createdOrderIds } } });
       await prisma.customerOrder.deleteMany({
         where: { id: { in: createdOrderIds } },
       });
@@ -258,6 +259,8 @@ describe('Task 10.2 Payment Idempotency & Lifecycle Services (e2e + PostgreSQL)'
       await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
     }
     if (createdRoleIds.length > 0) {
+      await prisma.userRole.deleteMany({ where: { roleId: { in: createdRoleIds } } });
+      await prisma.rolePermission.deleteMany({ where: { roleId: { in: createdRoleIds } } });
       await prisma.role.deleteMany({ where: { id: { in: createdRoleIds } } });
     }
     await app.close();

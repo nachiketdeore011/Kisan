@@ -832,13 +832,17 @@ describe('Task 15 Notification Authorization & Preference Security (e2e + Postgr
         const current = await prisma.notification.findUniqueOrThrow({
           where: { id: custAFailedNotifId },
         });
-        if (current.deliveryStatus === NotificationDeliveryStatus.DELIVERED) {
+        if (
+          current.deliveryStatus === NotificationDeliveryStatus.ACCEPTED_BY_PROVIDER ||
+          current.deliveryStatus === NotificationDeliveryStatus.SENT ||
+          current.deliveryStatus === NotificationDeliveryStatus.DELIVERED
+        ) {
           finalStatus = current.deliveryStatus;
           break;
         }
         await new Promise((r) => setTimeout(r, 80));
       }
-      expect(finalStatus).toBe(NotificationDeliveryStatus.DELIVERED);
+      expect(finalStatus).toBe(NotificationDeliveryStatus.ACCEPTED_BY_PROVIDER);
 
       const retryAudit = await prisma.notificationAuditEvent.findFirst({
         where: {

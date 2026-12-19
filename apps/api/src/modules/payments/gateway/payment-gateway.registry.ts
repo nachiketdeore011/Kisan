@@ -78,6 +78,24 @@ export class PaymentGatewayRegistry implements OnModuleInit {
         'PROVIDER_NOT_PERMITTED',
       );
     }
+    if (provider === PaymentProvider.RAZORPAY) {
+      if (!appCfg?.razorpay?.keyId || !appCfg?.razorpay?.keySecret) {
+        throw new AppException(
+          'Payment provider RAZORPAY is currently unavailable: credentials are not configured.',
+          HttpStatus.SERVICE_UNAVAILABLE,
+          'PAYMENT_PROVIDER_UNAVAILABLE',
+        );
+      }
+    }
+    if (provider === PaymentProvider.CASHFREE) {
+      if (!appCfg?.cashfree?.appId || !appCfg?.cashfree?.secretKey) {
+        throw new AppException(
+          'Payment provider CASHFREE is currently unavailable: credentials are not configured.',
+          HttpStatus.SERVICE_UNAVAILABLE,
+          'PAYMENT_PROVIDER_UNAVAILABLE',
+        );
+      }
+    }
 
     const gateway = this.providers.get(provider);
     if (!gateway) {

@@ -123,12 +123,21 @@ describe('API Foundation (e2e)', () => {
     const prevSwagger = process.env.SWAGGER_ENABLED;
     const prevDbUrl = process.env.DATABASE_URL;
     const prevPaymentProvider = process.env.PAYMENT_PROVIDER;
+    const prevEmailProvider = process.env.EMAIL_PROVIDER;
+    const prevSmsProvider = process.env.SMS_PROVIDER;
+    const prevWhatsappProvider = process.env.WHATSAPP_PROVIDER;
 
     process.env.NODE_ENV = 'production';
     process.env.CORS_ORIGINS = 'https://store.example.com';
     process.env.SWAGGER_ENABLED = 'true';
     process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/kisan';
     process.env.PAYMENT_PROVIDER = 'RAZORPAY';
+    process.env.RAZORPAY_KEY_ID = 'test_key_id';
+    process.env.RAZORPAY_KEY_SECRET = 'test_key_secret';
+    process.env.RAZORPAY_WEBHOOK_SECRET = 'test_webhook_secret';
+    process.env.EMAIL_PROVIDER = 'UNCONFIGURED';
+    process.env.SMS_PROVIDER = 'UNCONFIGURED';
+    process.env.WHATSAPP_PROVIDER = 'UNCONFIGURED';
 
     try {
       const moduleRef = await Test.createTestingModule({
@@ -156,6 +165,21 @@ describe('API Foundation (e2e)', () => {
         delete process.env.PAYMENT_PROVIDER;
       } else {
         process.env.PAYMENT_PROVIDER = prevPaymentProvider;
+      }
+      if (prevEmailProvider === undefined) {
+        delete process.env.EMAIL_PROVIDER;
+      } else {
+        process.env.EMAIL_PROVIDER = prevEmailProvider;
+      }
+      if (prevSmsProvider === undefined) {
+        delete process.env.SMS_PROVIDER;
+      } else {
+        process.env.SMS_PROVIDER = prevSmsProvider;
+      }
+      if (prevWhatsappProvider === undefined) {
+        delete process.env.WHATSAPP_PROVIDER;
+      } else {
+        process.env.WHATSAPP_PROVIDER = prevWhatsappProvider;
       }
     }
   });

@@ -334,6 +334,7 @@ describe('Task 11 Secure Payment Webhook Processing System (e2e + PostgreSQL + B
       }
       await prisma.orderStatusHistory.deleteMany({ where: { orderId: { in: createdOrderIds } } });
       await prisma.orderFulfilment.deleteMany({ where: { orderId: { in: createdOrderIds } } });
+      await prisma.notification.deleteMany({ where: { orderId: { in: createdOrderIds } } });
       await prisma.customerOrder.deleteMany({ where: { id: { in: createdOrderIds } } });
     }
     if (createdUserIds.length > 0) {

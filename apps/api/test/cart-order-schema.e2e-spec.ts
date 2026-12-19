@@ -53,6 +53,9 @@ describe('Task 9 Cart, Wishlist & Customer Order Schema (PostgreSQL integration)
       await prisma.orderItem.deleteMany({
         where: { orderId: { in: createdOrderIds } },
       });
+      await prisma.notification.deleteMany({
+        where: { orderId: { in: createdOrderIds } },
+      });
       await prisma.customerOrder.deleteMany({
         where: { id: { in: createdOrderIds } },
       });

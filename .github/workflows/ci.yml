@@ -39,6 +39,9 @@ jobs:
       - name: Validate Prisma schema
         run: pnpm db:validate
 
+      - name: Build shared contracts
+        run: pnpm --filter @kisan/contracts build
+
       - name: Lint
         run: pnpm lint
 

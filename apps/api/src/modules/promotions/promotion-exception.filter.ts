@@ -111,21 +111,29 @@ export class PromotionExceptionFilter implements ExceptionFilter {
         const resObj = rawResponse as {
           message?: unknown;
           validationErrors?: StructuredValidationItem[];
+          validationDetails?: StructuredValidationItem[];
           code?: string;
         };
 
-        if (Array.isArray(resObj.validationErrors)) {
-          const codeFieldError = resObj.validationErrors.find((item) => item.field === 'code');
+        const validationErrors =
+          Array.isArray(resObj.validationDetails)
+            ? resObj.validationDetails
+            : Array.isArray(resObj.validationErrors)
+              ? resObj.validationErrors
+              : null;
+
+        if (validationErrors) {
+          const codeFieldError = validationErrors.find((item) => item.field === 'code');
           let errorCode: PromotionErrorCode = PROMOTION_ERROR_CODES.PROMOTION_REQUEST_INVALID;
           if (codeFieldError) {
-            const rawConstraints = Array.isArray(codeFieldError.constraints)
-              ? codeFieldError.constraints
-              : [];
+            const rawConstraints = Object.values(codeFieldError.constraints ?? {});
             const joined = rawConstraints.map(String).join(' ').toLowerCase();
             errorCode =
               joined.includes('should not be empty') || joined.includes('must be a string')
                 ? PROMOTION_ERROR_CODES.COUPON_CODE_REQUIRED
-                : PROMOTION_ERROR_CODES.COUPON_CODE_INVALID;
+                : joined.includes('match') || joined.includes('regular expression')
+                  ? PROMOTION_ERROR_CODES.COUPON_CODE_INVALID
+                  : PROMOTION_ERROR_CODES.COUPON_CODE_INVALID;
           }
 
           return {
@@ -137,10 +145,10 @@ export class PromotionExceptionFilter implements ExceptionFilter {
                 : errorCode === PROMOTION_ERROR_CODES.COUPON_CODE_INVALID
                   ? 'Coupon code format is invalid'
                   : 'Promotion request validation failed',
-            details: resObj.validationErrors.map((item) => ({
+            details: validationErrors.map((item) => ({
               field: item.field,
               code: 'INVALID_VALUE',
-              message: item.constraints[0] ?? 'Invalid value',
+              message: Object.values(item.constraints ?? {})[0] ?? 'Invalid value',
             })),
           };
         }

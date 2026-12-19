@@ -499,6 +499,7 @@ describe('Task 12 Payment Refund Endpoints & Error Contracts (e2e + PostgreSQL +
         await prisma.paymentAttempt.deleteMany({ where: { paymentId: { in: paymentIds } } });
         await prisma.payment.deleteMany({ where: { id: { in: paymentIds } } });
       }
+      await prisma.notification.deleteMany({ where: { orderId: { in: createdOrderIds } } });
       await prisma.customerOrder.deleteMany({ where: { id: { in: createdOrderIds } } });
     }
     if (createdUserIds.length > 0) {
