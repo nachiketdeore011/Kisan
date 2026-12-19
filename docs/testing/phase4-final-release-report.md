@@ -30,6 +30,9 @@
 - Fifth CI failure: the stream-json patch hunk declared an incorrect added-line count and was rejected before dependency installation.
 - Sixth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527532196
 - Sixth CI failure: lockfile did not record the newly configured `patchedDependencies` entry; lockfile-only resolution was rerun and audit remained clean.
+- Seventh CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527715763
+- Seventh CI failure: API unit tests passed; worker unit tests could not import missing `apps/worker/dist` artifacts because unit tests ran before the build.
+- Worker CI remediation: worker build now precedes unit tests, and the CI job provides a Redis 7 health-checked service for queue tests.
 - Dependency audit: narrowed transitive overrides were added to `pnpm-workspace.yaml` for `decode-uri-component`, `effect`, `glob`, `minimatch`, and `stream-json`. Offline audit now reports no known vulnerabilities.
 - New CI run is required after pushing this remediation commit.
 

@@ -11,6 +11,7 @@
     "build:full": "pnpm --filter @kisan/worker... build",
     "start": "node dist/index.js",
     "start:prod": "node dist/index.js",
+    "pretest": "tsc",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "format:check": "prettier --check .",
