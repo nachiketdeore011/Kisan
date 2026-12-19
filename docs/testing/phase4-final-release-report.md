@@ -33,8 +33,8 @@
 - Seventh CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527715763
 - Seventh CI failure: API unit tests passed; worker unit tests could not import missing `apps/worker/dist` artifacts because unit tests ran before the build.
 - Worker CI remediation: worker build now precedes unit tests, and the CI job provides a Redis 7 health-checked service for queue tests.
-- Successful CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50528440490
-- Successful CI commit SHA: `f514d0bf2d2bd70665e8c4b27d2e0c7c510332f0`
+- Successful CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50528725695
+- Successful CI commit SHA: `e344662c6231a861a3666bdbc323651bf31fc099`
 - Dependency audit: narrowed transitive overrides were added to `pnpm-workspace.yaml` for `decode-uri-component`, `effect`, `glob`, `minimatch`, and `stream-json`. Offline audit now reports no known vulnerabilities.
 - New CI run is required after pushing this remediation commit.
 
