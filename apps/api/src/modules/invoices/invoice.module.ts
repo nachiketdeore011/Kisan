@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationModule } from '../notifications/notification.module';
 import { GstCalculatorService } from './gst-calculator.service';
 import { InvoiceAccessPolicy } from './invoice-access.policy';
 import { InvoiceAdminController } from './invoice-admin.controller';
@@ -12,6 +13,7 @@ import { InvoiceService } from './invoice.service';
 import { TaxConfigurationAdminController } from './tax-configuration-admin.controller';
 
 @Module({
+  imports: [NotificationModule],
   controllers: [InvoiceAdminController, InvoiceCustomerController, TaxConfigurationAdminController],
   providers: [
     InvoiceRepository,

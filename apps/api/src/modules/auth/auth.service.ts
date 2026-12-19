@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { AuthenticatedActor } from '../../common/auth/actor-context';
 import { AUTH_ERROR_CODES } from '../../common/auth/auth-errors';
@@ -13,6 +13,7 @@ import {
   StaffStatus,
   UserType,
 } from '../../generated/prisma/client';
+import { DomainNotificationEventsService } from '../notifications/domain-notification-events.service';
 import { normalizeIndianMobile, verifyPassword } from './auth-crypto.util';
 import { AuthOtpService } from './auth-otp.service';
 import { AuthSessionService } from './auth-session.service';
@@ -40,6 +41,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly otpService: AuthOtpService,
     private readonly sessionService: AuthSessionService,
+    @Optional() private readonly domainEvents?: DomainNotificationEventsService,
   ) {}
 
   async sendCustomerOtp(dto: SendCustomerOtpDto, meta: RequestMeta) {
@@ -159,6 +161,15 @@ export class AuthService {
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
+
+    if (this.domainEvents && !isNewCustomer) {
+      void this.domainEvents.emitAuthSecurityAlert({
+        userId: user.id,
+        eventType: 'LOGIN_SUCCEEDED',
+        eventRef: tokens.sessionId,
+        correlationId: meta.correlationId,
+      });
+    }
 
     return {
       ...tokens,
@@ -303,6 +314,15 @@ export class AuthService {
       userAgent: meta.userAgent,
     });
 
+    if (this.domainEvents) {
+      void this.domainEvents.emitAuthSecurityAlert({
+        userId: user.id,
+        eventType: 'LOGIN_SUCCEEDED',
+        eventRef: tokens.sessionId,
+        correlationId: meta.correlationId,
+      });
+    }
+
     const roles = user.userRoles.map((ur) => ur.role.code);
     const permissions = Array.from(
       new Set(
@@ -328,6 +348,13 @@ export class AuthService {
   }
 
   async refresh(dto: RefreshTokenDto, meta: RequestMeta) {
+    if (!dto.refreshToken) {
+      throw new AppException(
+        'Refresh token is required',
+        HttpStatus.UNAUTHORIZED,
+        AUTH_ERROR_CODES.AUTH_REFRESH_TOKEN_REQUIRED,
+      );
+    }
     return this.sessionService.rotateRefreshToken({
       refreshToken: dto.refreshToken,
       ...meta,
@@ -368,6 +395,14 @@ export class AuthService {
       reason: 'USER_LOGOUT_ALL',
       ...meta,
     });
+    if (this.domainEvents) {
+      void this.domainEvents.emitAuthSecurityAlert({
+        userId: actor.userId,
+        eventType: 'LOGOUT_ALL',
+        eventRef: meta.correlationId ?? randomUUID(),
+        correlationId: meta.correlationId,
+      });
+    }
     return { loggedOutAll: true, revokedCount };
   }
 

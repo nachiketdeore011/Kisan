@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { AppException } from '../../common/exceptions/app.exception';
 import { PrismaService } from '../../database/prisma.service';
 import {
@@ -7,6 +7,7 @@ import {
   PaymentStatus,
   PaymentStatusChangeSource,
 } from '../../generated/prisma/client';
+import { DomainNotificationEventsService } from '../notifications/domain-notification-events.service';
 import type { TransitionPaymentStatusInput } from './types/payment.types';
 
 const ALLOWED_TRANSITIONS: Record<PaymentStatus, ReadonlyArray<PaymentStatus>> = {
@@ -44,7 +45,10 @@ const AUTHORITATIVE_SUCCESS_SOURCES: ReadonlyArray<PaymentStatusChangeSource> = 
 
 @Injectable()
 export class PaymentLifecycleService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly domainEvents?: DomainNotificationEventsService,
+  ) {}
 
   isTransitionAllowed(fromStatus: PaymentStatus, toStatus: PaymentStatus): boolean {
     return ALLOWED_TRANSITIONS[fromStatus].includes(toStatus);
@@ -197,6 +201,24 @@ export class PaymentLifecycleService {
       },
     });
 
-    return tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
+    const saved = await tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
+    if (this.domainEvents) {
+      if (input.toStatus === PaymentStatus.CAPTURED) {
+        void this.domainEvents.emitPaymentEvent({
+          paymentId: saved.id,
+          orderId: saved.orderId,
+          eventType: 'PAYMENT_SUCCEEDED',
+          amountPaise: saved.capturedAmountPaise,
+        });
+      } else if (input.toStatus === PaymentStatus.FAILED) {
+        void this.domainEvents.emitPaymentEvent({
+          paymentId: saved.id,
+          orderId: saved.orderId,
+          eventType: 'PAYMENT_FAILED',
+          amountPaise: saved.expectedAmountPaise,
+        });
+      }
+    }
+    return saved;
   }
 }

@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import type { AuthenticatedActor } from '../../common/auth/actor-context';
 import { AppException } from '../../common/exceptions/app.exception';
 import { PrismaService } from '../../database/prisma.service';
@@ -10,6 +10,7 @@ import {
   ReservationStatus,
 } from '../../generated/prisma/client';
 import { InventoryStockService } from '../inventory/inventory-stock.service';
+import { DomainNotificationEventsService } from '../notifications/domain-notification-events.service';
 import { PromotionUsageService } from '../promotions/promotion-usage.service';
 import { ORDER_ERROR_CODES } from './order-errors';
 import { OrderLifecycleService } from './order-lifecycle.service';
@@ -26,6 +27,7 @@ export class OrdersService {
     private readonly lifecycle: OrderLifecycleService,
     private readonly inventoryStock: InventoryStockService,
     private readonly promotionUsageService: PromotionUsageService,
+    @Optional() private readonly domainEvents?: DomainNotificationEventsService,
   ) {}
 
   private async getOrderConfig() {
@@ -248,6 +250,18 @@ export class OrdersService {
       );
 
       return updated;
+    }).then((updated) => {
+      if (this.domainEvents && updated.customerId) {
+        void this.domainEvents.emitOrderStatusEvent({
+          orderId: updated.id,
+          orderNumber: updated.orderNumber,
+          customerId: updated.customerId,
+          status: OrderStatus.CANCELLED,
+          reason: dto.reason.trim(),
+          correlationId,
+        });
+      }
+      return updated;
     });
   }
 
@@ -445,6 +459,17 @@ export class OrdersService {
           ReservationStatus.CANCELLED,
           dto.reason?.trim() || 'Order cancelled by staff',
         );
+      }
+      return updated;
+    }).then((updated) => {
+      if (this.domainEvents && (dto.isCustomerVisible ?? true) && updated.customerId) {
+        void this.domainEvents.emitOrderStatusEvent({
+          orderId: updated.id,
+          orderNumber: updated.orderNumber,
+          customerId: updated.customerId,
+          status: updated.orderStatus,
+          reason: dto.reason?.trim(),
+        });
       }
       return updated;
     });

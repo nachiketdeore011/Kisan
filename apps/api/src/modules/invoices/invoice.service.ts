@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { INVOICE_PDF_BACKOFF_DELAY_MS, INVOICE_PDF_MAX_RETRIES } from '@kisan/contracts';
 import { randomUUID } from 'node:crypto';
 import type { AuthenticatedActor } from '../../common/auth/actor-context';
@@ -21,6 +21,7 @@ import {
 import { PrismaService } from '../../database/prisma.service';
 import { StructuredLoggerService } from '../../shared/logger/structured-logger.service';
 import { MinioObjectStorageService } from '../../shared/storage/minio-object-storage.service';
+import { DomainNotificationEventsService } from '../notifications/domain-notification-events.service';
 import type {
   AdminInvoiceListResponseDto,
   AdminInvoiceResponseDto,
@@ -80,6 +81,7 @@ export class InvoiceService {
     private readonly storageService: MinioObjectStorageService,
     private readonly queueService: InvoiceQueueService,
     private readonly logger: StructuredLoggerService,
+    @Optional() private readonly domainEvents?: DomainNotificationEventsService,
   ) {}
 
   async generateInvoiceForOrder(
@@ -1224,6 +1226,15 @@ export class InvoiceService {
 
       return { invoice: loaded, created: true };
     });
+
+    if (outcome.created && this.domainEvents) {
+      void this.domainEvents.emitInvoiceIssuedEvent({
+        invoiceId: outcome.invoice.id,
+        invoiceNumber: outcome.invoice.invoiceNumber,
+        orderId: outcome.invoice.orderId,
+        correlationId: params.correlationId,
+      });
+    }
 
     return outcome;
   }

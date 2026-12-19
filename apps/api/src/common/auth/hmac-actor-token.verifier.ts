@@ -68,11 +68,15 @@ export class HmacActorTokenVerifier implements ActorTokenVerifier {
       throw new AppException(invalidMessage, HttpStatus.UNAUTHORIZED, invalidCode);
     }
 
+    if (claims.tokenKind === 'REFRESH') {
+      throw new AppException(invalidMessage, HttpStatus.UNAUTHORIZED, invalidCode);
+    }
+
     if (tokenKind === 'guest' && claims.kind !== 'GUEST') {
       throw new AppException(invalidMessage, HttpStatus.UNAUTHORIZED, invalidCode);
     }
 
-    if (tokenKind === 'bearer' && claims.kind === 'GUEST') {
+    if (tokenKind === 'bearer' && (claims.kind === 'GUEST' || claims.tokenKind === 'GUEST')) {
       throw new AppException(invalidMessage, HttpStatus.UNAUTHORIZED, invalidCode);
     }
 

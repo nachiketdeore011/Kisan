@@ -1,5 +1,4 @@
-import { buildApiUrl } from './api-url';
-import { getStoredToken } from './business-api';
+import { authorizedFetch } from './auth-session';
 
 export interface ApiErrorEnvelope {
   statusCode: number;
@@ -39,13 +38,9 @@ export async function commerceRequest<T>(
   options: { includeGuestCart?: boolean; scope?: 'customer' | 'admin' } = {},
 ): Promise<T> {
   const scope = options.scope ?? (path.includes('/admin/') ? 'admin' : 'customer');
-  const token = getStoredToken(scope);
   const headers = new Headers(init.headers);
   if (!headers.has('content-type') && init.body) {
     headers.set('content-type', 'application/json');
-  }
-  if (token) {
-    headers.set('authorization', `Bearer ${token}`);
   }
   if (options.includeGuestCart) {
     const guest = getGuestCartToken();
@@ -54,7 +49,7 @@ export async function commerceRequest<T>(
     }
   }
 
-  const res = await fetch(buildApiUrl(path), { ...init, headers });
+  const res = await authorizedFetch(path, { ...init, headers }, { scope });
   const text = await res.text();
   const parsed = text ? (JSON.parse(text) as unknown) : null;
 

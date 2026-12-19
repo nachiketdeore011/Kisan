@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { setStoredToken } from '@/lib/business-api';
+import { logoutSession, onSessionExpired, setStoredToken } from '@/lib/auth-session';
 import { commerceRequest, formatRupees } from '@/lib/commerce-api';
 
 interface OverviewSummary {
@@ -41,7 +41,16 @@ export default function AdminOverviewPage() {
     const timer = window.setTimeout(() => {
       void loadSummary();
     }, 0);
-    return () => window.clearTimeout(timer);
+    const unsubscribe = onSessionExpired((scope) => {
+      if (scope === 'admin') {
+        setSummary(null);
+        setError('Your staff session expired. Please sign in again.');
+      }
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
   }, [loadSummary]);
 
   async function handleStaffLogin(e: React.FormEvent) {
@@ -156,8 +165,9 @@ export default function AdminOverviewPage() {
         <button
           type="button"
           onClick={() => {
-            setStoredToken('admin', '');
-            setSummary(null);
+            void logoutSession('admin').then(() => {
+              setSummary(null);
+            });
           }}
           className="rounded-md border border-border-strong px-3.5 py-1.5 text-xs font-medium hover:bg-surface-cream"
         >

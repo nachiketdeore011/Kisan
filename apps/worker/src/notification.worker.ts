@@ -2,6 +2,7 @@ import {
   type DispatchNotificationJobData,
   NOTIFICATION_DISPATCH_JOB,
   NOTIFICATION_QUEUE_NAME,
+  NOTIFICATION_RETRY_BACKOFF_DELAY_MS,
   NOTIFICATION_RETRY_JOB,
   type RetryNotificationJobData,
 } from '@kisan/contracts';
@@ -19,6 +20,18 @@ export interface NotificationBullWorkerOptions {
   redisUrl?: string;
   concurrency?: number;
   handlers: NotificationWorkerProcessorHandlers;
+}
+
+export function computeExponentialJitterBackoffMs(
+  attemptsMade: number,
+  baseDelayMs = NOTIFICATION_RETRY_BACKOFF_DELAY_MS,
+  maxDelayMs = 60_000,
+  randomValue = Math.random(),
+): number {
+  const exp = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, Math.max(0, attemptsMade - 1)));
+  // Full/half jitter between 50% and 100% of exponential delay prevents retry storms.
+  const jitterFactor = 0.5 + randomValue * 0.5;
+  return Math.round(exp * jitterFactor);
 }
 
 export class NotificationBullWorker {
@@ -47,6 +60,14 @@ export class NotificationBullWorker {
       {
         connection,
         concurrency: this.options.concurrency ?? 5,
+        settings: {
+          backoffStrategy: (attemptsMade: number, type?: string) => {
+            if (type === 'exponential-jitter' || type === 'exponential') {
+              return computeExponentialJitterBackoffMs(attemptsMade);
+            }
+            return NOTIFICATION_RETRY_BACKOFF_DELAY_MS;
+          },
+        },
       },
     );
     await this.worker.waitUntilReady();

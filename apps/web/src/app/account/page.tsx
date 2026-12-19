@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { setStoredToken } from '@/lib/business-api';
+import { logoutSession, onSessionExpired, setStoredToken } from '@/lib/auth-session';
 import { commerceRequest } from '@/lib/commerce-api';
 
 interface MeProfile {
@@ -60,7 +60,17 @@ export default function AccountPage() {
     const timer = window.setTimeout(() => {
       void loadAccount();
     }, 0);
-    return () => window.clearTimeout(timer);
+    const unsubscribe = onSessionExpired((scope) => {
+      if (scope === 'customer') {
+        setProfile(null);
+        setAddresses([]);
+        setError('Your session expired. Please sign in again. Your cart is preserved.');
+      }
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
   }, [loadAccount]);
 
   async function handleSendOtp() {
@@ -133,12 +143,7 @@ export default function AccountPage() {
   }
 
   async function handleLogout() {
-    try {
-      await commerceRequest('/api/v1/auth/logout', { method: 'POST' });
-    } catch {
-      // ignore if token already expired
-    }
-    setStoredToken('customer', '');
+    await logoutSession('customer');
     setProfile(null);
     setAddresses([]);
     setMessage('Signed out.');

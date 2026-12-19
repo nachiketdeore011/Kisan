@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { InvoiceModule } from '../invoices/invoice.module';
+import { NotificationModule } from '../notifications/notification.module';
 import { CreditNoteAccessPolicy } from './credit-note-access.policy';
 import { CreditNoteAdminController } from './credit-note-admin.controller';
 import { CreditNoteCalculatorService } from './credit-note-calculator.service';
@@ -12,7 +13,7 @@ import { CreditNoteRepository } from './credit-note.repository';
 import { CreditNoteService } from './credit-note.service';
 
 @Module({
-  imports: [InvoiceModule],
+  imports: [InvoiceModule, NotificationModule],
   controllers: [CreditNoteAdminController, CreditNoteCustomerController],
   providers: [
     CreditNoteRepository,

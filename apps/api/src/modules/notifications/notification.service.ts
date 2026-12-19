@@ -1,16 +1,17 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import type { AuthenticatedActor } from '../../common/auth/actor-context';
 import {
   ConsentStatus,
   ConsentType,
   NotificationAuditEventType,
   NotificationCategory,
+  NotificationChannel,
   NotificationDeliveryStatus,
   OrderStatusActorType,
+  Prisma,
   type Notification,
   type NotificationPreference,
   type NotificationTemplate,
-  type Prisma,
 } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { StructuredLoggerService } from '../../shared/logger/structured-logger.service';
@@ -18,6 +19,14 @@ import { NotificationAccessPolicy } from './notification-access.policy';
 import { NOTIFICATION_ERROR_CODES, NotificationException } from './notification-errors';
 import { NotificationQueueService } from './notification.queue';
 import { NotificationRepository, type NotificationWithAttempts } from './notification.repository';
+import { NotificationProviderRegistry } from './providers/notification-provider.registry';
+import {
+  type LocalizedMessage,
+  type NotificationLocale,
+  maskEmail,
+  maskMobile,
+  resolveLocalizedTemplate,
+} from './providers/notification-template-renderer';
 import type {
   AdminNotificationDetailResponseDto,
   AdminNotificationListResponseDto,
@@ -49,6 +58,7 @@ export class NotificationService {
     private readonly accessPolicy: NotificationAccessPolicy,
     private readonly queueService: NotificationQueueService,
     private readonly logger: StructuredLoggerService,
+    @Optional() private readonly providerRegistry?: NotificationProviderRegistry,
   ) {}
 
   async getCustomerPreferences(
@@ -472,10 +482,153 @@ export class NotificationService {
     };
   }
 
+  async enqueueDomainNotification(params: {
+    idempotencyKey: string;
+    customerId?: string | null;
+    userId?: string | null;
+    orderId?: string | null;
+    category: NotificationCategory;
+    preferredChannel?: NotificationChannel;
+    templates: Partial<Record<NotificationLocale, LocalizedMessage>> & { en: LocalizedMessage };
+    variables?: Record<string, string | number | boolean | null | undefined>;
+    isSensitive?: boolean;
+    sourceModule: string;
+    eventName: string;
+    correlationId?: string;
+    metadata?: Record<string, unknown>;
+  }): Promise<{ created: boolean; suppressed: boolean; notificationId?: string }> {
+    try {
+      const existing = await this.prisma.notification.findFirst({
+        where: { idempotencyKey: params.idempotencyKey },
+        select: { id: true },
+      });
+      if (existing) {
+        return { created: false, suppressed: false, notificationId: existing.id };
+      }
+
+      const customer = params.customerId
+        ? await this.prisma.customerProfile.findUnique({
+            where: { id: params.customerId },
+            include: { user: true, notificationPreference: true },
+          })
+        : null;
+
+      const user =
+        customer?.user ??
+        (params.userId
+          ? await this.prisma.user.findUnique({ where: { id: params.userId } })
+          : null);
+
+      const pref = customer?.notificationPreference ?? null;
+      const isSecurity = params.category === NotificationCategory.TRANSACTIONAL_SECURITY;
+      const isMarketing = params.category === NotificationCategory.MARKETING;
+      const channel = params.preferredChannel ?? NotificationChannel.IN_APP;
+
+      // Enforce consent/opt-out strictly; security alerts are always permitted.
+      let suppressed = false;
+      if (!isSecurity) {
+        if (isMarketing) {
+          const allowedMarketing =
+            Boolean(pref?.marketingConsentGranted) &&
+            (channel === NotificationChannel.SMS
+              ? Boolean(pref?.marketingSmsEnabled)
+              : channel === NotificationChannel.EMAIL
+                ? Boolean(pref?.marketingEmailEnabled)
+                : channel === NotificationChannel.WHATSAPP
+                  ? Boolean(pref?.marketingWhatsappEnabled)
+                  : false);
+          if (!allowedMarketing) {
+            suppressed = true;
+          }
+        } else if (pref) {
+          if (channel === NotificationChannel.SMS && !pref.transactionalSmsEnabled) {
+            suppressed = true;
+          } else if (channel === NotificationChannel.EMAIL && !pref.transactionalEmailEnabled) {
+            suppressed = true;
+          } else if (
+            channel === NotificationChannel.WHATSAPP &&
+            !pref.transactionalWhatsappEnabled
+          ) {
+            suppressed = true;
+          } else if (channel === NotificationChannel.IN_APP && !pref.transactionalInAppEnabled) {
+            suppressed = true;
+          }
+        }
+      }
+
+      const localized = resolveLocalizedTemplate(
+        params.templates,
+        customer?.preferredLanguage ?? 'ENGLISH',
+        params.variables ?? {},
+      );
+
+      const recipientMasked =
+        channel === NotificationChannel.EMAIL
+          ? maskEmail(user?.email ?? 'unknown@example.com')
+          : maskMobile(user?.mobileNumber ?? '0000');
+
+      const created = await this.prisma.notification.create({
+        data: {
+          customerId: customer?.id ?? null,
+          userId: user?.id ?? params.userId ?? null,
+          orderId: params.orderId ?? null,
+          channel,
+          category: params.category,
+          recipientMasked,
+          title: localized.title.slice(0, 200),
+          customerSafeMessage: (params.isSensitive
+            ? 'Security notification content is hidden for your protection.'
+            : localized.body
+          ).slice(0, 1000),
+          containsSensitiveData: Boolean(params.isSensitive || isSecurity),
+          deliveryStatus: suppressed
+            ? NotificationDeliveryStatus.SUPPRESSED
+            : NotificationDeliveryStatus.QUEUED,
+          idempotencyKey: params.idempotencyKey,
+          providerName:
+            channel === NotificationChannel.IN_APP
+              ? 'IN_APP_INTERNAL'
+              : (this.providerRegistry?.getChannelProvider(channel).providerName ?? 'UNCONFIGURED'),
+          providerMetadataRedacted: {
+            sourceModule: params.sourceModule,
+            eventName: params.eventName,
+            locale: localized.locale,
+            ...(params.metadata ?? {}),
+          },
+        },
+      });
+
+      if (!suppressed) {
+        await this.queueService.enqueueDispatchNotification({
+          notificationId: created.id,
+          correlationId: params.correlationId,
+        });
+      }
+
+      return { created: true, suppressed, notificationId: created.id };
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        return { created: false, suppressed: false };
+      }
+      this.logger.logStructured('warn', {
+        context: 'NotificationService',
+        action: 'enqueue_domain_notification_failed',
+        sourceModule: params.sourceModule,
+        eventName: params.eventName,
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+      });
+      return { created: false, suppressed: false };
+    }
+  }
+
   async processNotificationDeliveryJob(
     notificationId: string,
     correlationId?: string,
   ): Promise<{ processed: boolean; status: NotificationDeliveryStatus }> {
+    // Phase 1: Atomically claim row and mark PROCESSING before external I/O.
     const claimed = await this.repository.runInTransaction(async (tx) => {
       const existing = await this.repository.findNotificationById(notificationId, tx);
       if (!existing) {
@@ -484,61 +637,321 @@ export class NotificationService {
 
       await this.repository.lockNotificationRowForUpdate(existing.id, tx);
       const locked = await this.repository.findNotificationById(existing.id, tx);
-      if (
-        !locked ||
-        locked.deliveryStatus === NotificationDeliveryStatus.DELIVERED ||
-        locked.deliveryStatus === NotificationDeliveryStatus.SENT
-      ) {
+      if (!locked) {
         return null;
       }
 
-      const now = new Date();
+      // Idempotency: do not re-send notifications already accepted, sent, delivered, or suppressed.
+      if (
+        locked.deliveryStatus === NotificationDeliveryStatus.DELIVERED ||
+        locked.deliveryStatus === NotificationDeliveryStatus.SENT ||
+        locked.deliveryStatus === NotificationDeliveryStatus.ACCEPTED_BY_PROVIDER ||
+        locked.deliveryStatus === NotificationDeliveryStatus.SUPPRESSED
+      ) {
+        return { alreadyHandled: true as const, notification: locked };
+      }
+
+      const processing = await tx.notification.update({
+        where: { id: locked.id },
+        data: { deliveryStatus: NotificationDeliveryStatus.PROCESSING },
+      });
+
       const attemptCount = await tx.notificationDeliveryAttempt.count({
         where: { notificationId: locked.id },
       });
-      const attemptNumber = attemptCount + 1;
-      const providerRef = `mock_msg_${locked.id.slice(0, 8)}_${attemptNumber}`;
 
-      const delivered = await tx.notification.update({
-        where: { id: locked.id },
-        data: {
-          deliveryStatus: NotificationDeliveryStatus.DELIVERED,
-          providerMessageRef: providerRef,
-          sentAt: locked.sentAt ?? now,
-          deliveredAt: now,
-        },
+      return {
+        alreadyHandled: false as const,
+        notification: processing,
+        attemptNumber: attemptCount + 1,
+      };
+    });
+
+    if (!claimed) {
+      return { processed: false, status: NotificationDeliveryStatus.FAILED };
+    }
+
+    if (claimed.alreadyHandled) {
+      return { processed: false, status: claimed.notification.deliveryStatus };
+    }
+
+    const { notification, attemptNumber } = claimed;
+    const now = new Date();
+
+    // IN_APP notifications are genuinely delivered once persisted inside the platform DB.
+    if (notification.channel === NotificationChannel.IN_APP) {
+      const providerRef = `inapp_${notification.id.slice(0, 8)}_${attemptNumber}`;
+      await this.repository.runInTransaction(async (tx) => {
+        await tx.notification.update({
+          where: { id: notification.id },
+          data: {
+            deliveryStatus: NotificationDeliveryStatus.DELIVERED,
+            providerName: 'IN_APP_INTERNAL',
+            providerMessageRef: providerRef,
+            isMockDelivery: false,
+            sentAt: notification.sentAt ?? now,
+            deliveredAt: now,
+          },
+        });
+        await tx.notificationDeliveryAttempt.create({
+          data: {
+            notificationId: notification.id,
+            attemptNumber,
+            channel: notification.channel,
+            providerName: 'IN_APP_INTERNAL',
+            status: NotificationDeliveryStatus.DELIVERED,
+            providerReference: providerRef,
+          },
+        });
+        await this.repository.recordAuditEvent(
+          {
+            notificationId: notification.id,
+            customerId: notification.customerId,
+            eventType: NotificationAuditEventType.NOTIFICATION_DELIVERED,
+            actorType: OrderStatusActorType.SYSTEM,
+            correlationId: correlationId ?? null,
+            metadata: { attemptNumber, channel: 'IN_APP' },
+          },
+          tx,
+        );
+      });
+      return { processed: true, status: NotificationDeliveryStatus.DELIVERED };
+    }
+
+    // External channel dispatch (EMAIL / SMS / WHATSAPP) via configured provider adapter.
+    if (!this.providerRegistry) {
+      await this.recordFailedDeliveryAttempt({
+        notification,
+        attemptNumber,
+        providerName: 'UNCONFIGURED',
+        safeErrorCode: 'NOTIFICATION_PROVIDER_NOT_CONFIGURED',
+        safeErrorMessage: `${notification.channel} provider registry is unavailable`,
+        correlationId,
+      });
+      return { processed: true, status: NotificationDeliveryStatus.FAILED };
+    }
+
+    const sendResult = await this.providerRegistry.dispatch({
+      notificationId: notification.id,
+      channel: notification.channel,
+      recipient: notification.recipientMasked,
+      subject: notification.title,
+      body: notification.customerSafeMessage,
+      isSensitive: notification.containsSensitiveData,
+      correlationId,
+      idempotencyKey: notification.idempotencyKey ?? undefined,
+    });
+
+    if (!sendResult.ok) {
+      await this.recordFailedDeliveryAttempt({
+        notification,
+        attemptNumber,
+        providerName: sendResult.providerName,
+        safeErrorCode: sendResult.safeErrorCode ?? 'NOTIFICATION_PROVIDER_ERROR',
+        safeErrorMessage: sendResult.safeErrorMessage ?? 'Provider dispatch failed',
+        correlationId,
       });
 
+      if (sendResult.retryable && attemptNumber < notification.maxRetries) {
+        // Throw so BullMQ retries with exponential backoff + jitter.
+        throw new Error(sendResult.safeErrorCode ?? 'NOTIFICATION_PROVIDER_ERROR');
+      }
+
+      return { processed: true, status: NotificationDeliveryStatus.FAILED };
+    }
+
+    // Never mark external Email/SMS/WhatsApp as DELIVERED just because the worker finished.
+    const nextStatus =
+      sendResult.status === 'SENT'
+        ? NotificationDeliveryStatus.SENT
+        : NotificationDeliveryStatus.ACCEPTED_BY_PROVIDER;
+
+    await this.repository.runInTransaction(async (tx) => {
+      await tx.notification.update({
+        where: { id: notification.id },
+        data: {
+          deliveryStatus: nextStatus,
+          providerName: sendResult.providerName,
+          providerMessageRef: sendResult.providerMessageRef ?? notification.providerMessageRef,
+          isMockDelivery: sendResult.isMock,
+          providerMetadataRedacted: (sendResult.metadataRedacted ??
+            notification.providerMetadataRedacted ??
+            undefined) as Prisma.InputJsonValue | undefined,
+          sentAt: nextStatus === NotificationDeliveryStatus.SENT ? now : notification.sentAt,
+          safeErrorCode: null,
+          safeErrorMessage: null,
+        },
+      });
       await tx.notificationDeliveryAttempt.create({
         data: {
-          notificationId: locked.id,
+          notificationId: notification.id,
           attemptNumber,
-          channel: locked.channel,
-          providerName: locked.providerName,
-          status: NotificationDeliveryStatus.DELIVERED,
-          providerReference: providerRef,
+          channel: notification.channel,
+          providerName: sendResult.providerName,
+          status: nextStatus,
+          providerReference: sendResult.providerMessageRef ?? null,
         },
       });
+      await this.repository.recordAuditEvent(
+        {
+          notificationId: notification.id,
+          customerId: notification.customerId,
+          eventType:
+            nextStatus === NotificationDeliveryStatus.SENT
+              ? NotificationAuditEventType.NOTIFICATION_SENT
+              : NotificationAuditEventType.NOTIFICATION_ACCEPTED_BY_PROVIDER,
+          actorType: OrderStatusActorType.SYSTEM,
+          correlationId: correlationId ?? null,
+          metadata: {
+            attemptNumber,
+            providerName: sendResult.providerName,
+            isMock: sendResult.isMock,
+          },
+        },
+        tx,
+      );
+    });
+
+    return { processed: true, status: nextStatus };
+  }
+
+  async processDeliveryCallback(params: {
+    providerName: string;
+    providerMessageRef: string;
+    status: 'SENT' | 'DELIVERED' | 'FAILED';
+    safeErrorCode?: string;
+    safeErrorMessage?: string;
+    providerEventId?: string;
+    correlationId?: string;
+  }): Promise<{ updated: boolean; status: NotificationDeliveryStatus | null }> {
+    return this.repository.runInTransaction(async (tx) => {
+      const existing = await tx.notification.findFirst({
+        where: { providerMessageRef: params.providerMessageRef },
+      });
+      if (!existing) {
+        return { updated: false, status: null };
+      }
+
+      await this.repository.lockNotificationRowForUpdate(existing.id, tx);
+      const locked = await tx.notification.findUnique({ where: { id: existing.id } });
+      if (!locked) {
+        return { updated: false, status: null };
+      }
+
+      // Never downgrade a terminal DELIVERED status or replay identical status.
+      if (locked.deliveryStatus === NotificationDeliveryStatus.DELIVERED) {
+        return { updated: false, status: locked.deliveryStatus };
+      }
+
+      const nextStatus =
+        params.status === 'DELIVERED'
+          ? NotificationDeliveryStatus.DELIVERED
+          : params.status === 'SENT'
+            ? NotificationDeliveryStatus.SENT
+            : NotificationDeliveryStatus.FAILED;
+
+      if (locked.deliveryStatus === nextStatus) {
+        return { updated: false, status: locked.deliveryStatus };
+      }
+
+      const now = new Date();
+      await tx.notification.update({
+        where: { id: locked.id },
+        data: {
+          deliveryStatus: nextStatus,
+          deliveryReceiptStatus: params.status,
+          lastCallbackAt: now,
+          ...(nextStatus === NotificationDeliveryStatus.SENT
+            ? { sentAt: locked.sentAt ?? now }
+            : {}),
+          ...(nextStatus === NotificationDeliveryStatus.DELIVERED
+            ? { sentAt: locked.sentAt ?? now, deliveredAt: now }
+            : {}),
+          ...(nextStatus === NotificationDeliveryStatus.FAILED
+            ? {
+                failedAt: now,
+                safeErrorCode: params.safeErrorCode ?? 'PROVIDER_DELIVERY_FAILED',
+                safeErrorMessage:
+                  params.safeErrorMessage ?? 'Provider reported notification delivery failure',
+              }
+            : {}),
+        },
+      });
+
+      const eventType =
+        nextStatus === NotificationDeliveryStatus.DELIVERED
+          ? NotificationAuditEventType.NOTIFICATION_DELIVERED
+          : nextStatus === NotificationDeliveryStatus.SENT
+            ? NotificationAuditEventType.NOTIFICATION_SENT
+            : NotificationAuditEventType.NOTIFICATION_FAILED;
 
       await this.repository.recordAuditEvent(
         {
           notificationId: locked.id,
           customerId: locked.customerId,
-          eventType: NotificationAuditEventType.NOTIFICATION_DELIVERED,
+          eventType,
           actorType: OrderStatusActorType.SYSTEM,
-          correlationId: correlationId ?? null,
-          metadata: { attemptNumber, providerReference: providerRef },
+          correlationId: params.correlationId ?? null,
+          metadata: {
+            providerName: params.providerName,
+            providerEventId: params.providerEventId ?? null,
+            receiptStatus: params.status,
+          },
         },
         tx,
       );
 
-      return delivered;
+      return { updated: true, status: nextStatus };
     });
+  }
 
-    return {
-      processed: claimed !== null,
-      status: claimed?.deliveryStatus ?? NotificationDeliveryStatus.DELIVERED,
-    };
+  private async recordFailedDeliveryAttempt(params: {
+    notification: Notification;
+    attemptNumber: number;
+    providerName: string;
+    safeErrorCode: string;
+    safeErrorMessage: string;
+    correlationId?: string;
+  }): Promise<void> {
+    const now = new Date();
+    await this.repository.runInTransaction(async (tx) => {
+      await tx.notification.update({
+        where: { id: params.notification.id },
+        data: {
+          deliveryStatus: NotificationDeliveryStatus.FAILED,
+          providerName: params.providerName,
+          failedAt: now,
+          safeErrorCode: params.safeErrorCode.slice(0, 80),
+          safeErrorMessage: params.safeErrorMessage.slice(0, 300),
+        },
+      });
+      await tx.notificationDeliveryAttempt.create({
+        data: {
+          notificationId: params.notification.id,
+          attemptNumber: params.attemptNumber,
+          channel: params.notification.channel,
+          providerName: params.providerName,
+          status: NotificationDeliveryStatus.FAILED,
+          safeErrorCode: params.safeErrorCode.slice(0, 80),
+          safeErrorMessage: params.safeErrorMessage.slice(0, 300),
+        },
+      });
+      await this.repository.recordAuditEvent(
+        {
+          notificationId: params.notification.id,
+          customerId: params.notification.customerId,
+          eventType: NotificationAuditEventType.NOTIFICATION_FAILED,
+          actorType: OrderStatusActorType.SYSTEM,
+          correlationId: params.correlationId ?? null,
+          metadata: {
+            attemptNumber: params.attemptNumber,
+            providerName: params.providerName,
+            safeErrorCode: params.safeErrorCode,
+          },
+        },
+        tx,
+      );
+    });
   }
 
   async listTemplates(actor: AuthenticatedActor): Promise<NotificationTemplateResponseDto[]> {

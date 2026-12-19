@@ -62,10 +62,16 @@ export class VerifyCustomerOtpDto {
 }
 
 export class RefreshTokenDto {
+  @IsOptional()
   @IsString()
   @MinLength(20)
   @MaxLength(512)
-  refreshToken!: string;
+  refreshToken?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^(customer|staff)$/, { message: 'scope must be customer or staff' })
+  scope?: 'customer' | 'staff';
 }
 
 export class StaffLoginDto {

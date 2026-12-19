@@ -1,10 +1,11 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import {
   type PaymentStatusChangeSource,
   type Prisma,
   type Refund,
   RefundStatus,
 } from '../../../generated/prisma/client';
+import { DomainNotificationEventsService } from '../../notifications/domain-notification-events.service';
 import { REFUND_ERROR_CODES, RefundException } from './refund-errors';
 
 const ALLOWED_REFUND_TRANSITIONS: Record<RefundStatus, ReadonlyArray<RefundStatus>> = {
@@ -23,6 +24,8 @@ const ALLOWED_REFUND_TRANSITIONS: Record<RefundStatus, ReadonlyArray<RefundStatu
 
 @Injectable()
 export class RefundLifecycleService {
+  constructor(@Optional() private readonly domainEvents?: DomainNotificationEventsService) {}
+
   isTransitionAllowed(fromStatus: RefundStatus, toStatus: RefundStatus): boolean {
     return ALLOWED_REFUND_TRANSITIONS[fromStatus].includes(toStatus);
   }
@@ -64,6 +67,30 @@ export class RefundLifecycleService {
         referenceIdentifier: input.referenceIdentifier ?? null,
       },
     });
+
+    if (
+      this.domainEvents &&
+      (input.newStatus === RefundStatus.PROCESSING ||
+        input.newStatus === RefundStatus.PROCESSED ||
+        input.newStatus === RefundStatus.FAILED)
+    ) {
+      const refund = await tx.refund.findUnique({
+        where: { id: input.refundId },
+        select: { id: true, orderId: true },
+      });
+      if (refund) {
+        void this.domainEvents.emitRefundEvent({
+          refundId: refund.id,
+          orderId: refund.orderId,
+          eventType:
+            input.newStatus === RefundStatus.PROCESSED
+              ? 'REFUND_COMPLETED'
+              : input.newStatus === RefundStatus.FAILED
+                ? 'REFUND_FAILED'
+                : 'REFUND_INITIATED',
+        });
+      }
+    }
   }
 
   assertPendingApprovalForApprove(

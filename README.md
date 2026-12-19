@@ -93,6 +93,15 @@ pnpm bootstrap:admin
 - `NEXT_PUBLIC_API_URL` must be configured as the backend **origin only** (e.g. `http://localhost:4000`).
 - All frontend clients (`business-api.ts`, `commerce-api.ts`, `promotion-api.ts`) route through `apps/web/src/lib/api-url.ts` (`buildApiUrl`), guaranteeing **exact single `/api/v1` prefix** with no `/api/v1/api/v1` duplication.
 
+## Authentication, Sessions & Notification Providers
+
+See [docs/architecture/phase-2-auth-and-notifications.md](./docs/architecture/phase-2-auth-and-notifications.md) for:
+- OTP authentication lifecycle, rate limiting, and `AUTH_EXPOSE_DEV_OTP` production guard
+- Rotating refresh tokens, reuse detection, `HttpOnly` cookie + CSRF double-submit flow, and frontend single-flight refresh (`apps/web/src/lib/auth-session.ts`)
+- Email/SMS/WhatsApp provider adapter registry (`MOCK` forbidden in production; defaults to `UNCONFIGURED` until vendor credentials are wired)
+- Authenticated delivery receipt webhooks (`POST /api/v1/webhooks/notifications/:provider`)
+- Business notification event catalog (`en`/`mr`/`hi` templates) and troubleshooting
+
 ## Running Locally
 
 | Command | Description |

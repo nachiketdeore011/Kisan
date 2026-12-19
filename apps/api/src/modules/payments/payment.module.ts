@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../../config/app.config';
 import { CreditNoteModule } from '../credit-notes/credit-note.module';
+import { NotificationModule } from '../notifications/notification.module';
 import { PromotionsModule } from '../promotions/promotions.module';
 import { MockPaymentGatewayProvider } from './gateway/mock-payment-gateway.provider';
 import { PaymentGatewayResponseValidator } from './gateway/payment-gateway-response.validator';
@@ -39,7 +40,7 @@ import { RefundRepository } from './refunds/refund.repository';
 import { RefundService } from './refunds/refund.service';
 
 @Module({
-  imports: [CreditNoteModule, PromotionsModule],
+  imports: [CreditNoteModule, PromotionsModule, NotificationModule],
   controllers: [
     PaymentController,
     PaymentWebhookController,

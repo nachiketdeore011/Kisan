@@ -21,6 +21,7 @@ import {
 } from '../../generated/prisma/client';
 import { normalizeIndianMobile } from '../auth/auth-crypto.util';
 import { InventoryStockService } from '../inventory/inventory-stock.service';
+import { DomainNotificationEventsService } from '../notifications/domain-notification-events.service';
 import { PaymentService } from '../payments/payment.service';
 import { PromotionEngineService } from '../promotions/promotion-engine.service';
 import { PromotionRepository } from '../promotions/promotion.repository';
@@ -42,6 +43,7 @@ export class OrderCheckoutService {
     private readonly promotionEngine: PromotionEngineService,
     private readonly promotionUsageService: PromotionUsageService,
     @Optional() private readonly paymentService?: PaymentService,
+    @Optional() private readonly domainEvents?: DomainNotificationEventsService,
   ) {}
 
   private hashGuestToken(raw: string): string {
@@ -586,6 +588,16 @@ export class OrderCheckoutService {
         correlationId,
       );
       payment = paymentInit.payment;
+    }
+
+    if (this.domainEvents && createdOrder.customerId) {
+      void this.domainEvents.emitOrderStatusEvent({
+        orderId: createdOrder.id,
+        orderNumber: createdOrder.orderNumber,
+        customerId: createdOrder.customerId,
+        status: createdOrder.orderStatus,
+        correlationId,
+      });
     }
 
     return {

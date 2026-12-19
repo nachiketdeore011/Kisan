@@ -1,6 +1,8 @@
 import { registerAs } from '@nestjs/config';
 import type {
+  EnvAuthCookieSameSite,
   EnvMockGatewayOutcome,
+  EnvNotificationProvider,
   EnvPaymentProvider,
   LogLevel,
   NodeEnvironment,
@@ -17,6 +19,29 @@ export interface AppConfig {
   logLevel: LogLevel;
   databaseUrl?: string;
   authTokenSecret?: string;
+  auth: {
+    exposeDevOtp: boolean;
+    accessTokenTtlSeconds: number;
+    refreshTokenTtlSeconds: number;
+    otpTtlSeconds: number;
+    otpResendCooldownSeconds: number;
+    otpMaxAttempts: number;
+    otpLockMinutes: number;
+    otpRateLimitMax: number;
+    otpIpRateLimitMax: number;
+    cookieEnabled: boolean;
+    cookieSecure: boolean;
+    cookieSameSite: EnvAuthCookieSameSite;
+    cookieDomain?: string;
+  };
+  notifications: {
+    emailProvider: EnvNotificationProvider;
+    smsProvider: EnvNotificationProvider;
+    whatsappProvider: EnvNotificationProvider;
+    providerTimeoutMs: number;
+    webhookSecret?: string;
+    webhookToleranceSeconds: number;
+  };
   paymentProvider: EnvPaymentProvider;
   mockPaymentDefaultOutcome: EnvMockGatewayOutcome;
   redisUrl?: string;
@@ -71,6 +96,40 @@ export const appConfig = registerAs('app', (): AppConfig => {
     process.env.REFUND_REQUEST_BODY_LIMIT_BYTES ?? String(256 * 1024),
   );
   const isLocalDevOrTest = environment === 'development' || environment === 'test';
+  const defaultNotifProvider: EnvNotificationProvider = isLocalDevOrTest ? 'MOCK' : 'UNCONFIGURED';
+  const cookieSecureEnv = process.env.AUTH_COOKIE_SECURE?.trim();
+  const auth = {
+    exposeDevOtp: environment !== 'production' && process.env.AUTH_EXPOSE_DEV_OTP === 'true',
+    accessTokenTtlSeconds: Number(process.env.AUTH_ACCESS_TOKEN_TTL_SECONDS ?? '900'),
+    refreshTokenTtlSeconds: Number(process.env.AUTH_REFRESH_TOKEN_TTL_SECONDS ?? String(30 * 24 * 60 * 60)),
+    otpTtlSeconds: Number(process.env.AUTH_OTP_TTL_SECONDS ?? '300'),
+    otpResendCooldownSeconds: Number(process.env.AUTH_OTP_RESEND_COOLDOWN_SECONDS ?? '30'),
+    otpMaxAttempts: Number(process.env.AUTH_OTP_MAX_ATTEMPTS ?? '5'),
+    otpLockMinutes: Number(process.env.AUTH_OTP_LOCK_MINUTES ?? '15'),
+    otpRateLimitMax: Number(process.env.AUTH_OTP_RATE_LIMIT_MAX ?? '5'),
+    otpIpRateLimitMax: Number(process.env.AUTH_OTP_IP_RATE_LIMIT_MAX ?? '20'),
+    cookieEnabled: process.env.AUTH_COOKIE_ENABLED !== 'false',
+    cookieSecure:
+      cookieSecureEnv !== undefined ? cookieSecureEnv === 'true' : !isLocalDevOrTest,
+    cookieSameSite:
+      (process.env.AUTH_COOKIE_SAME_SITE?.trim().toLowerCase() as EnvAuthCookieSameSite | undefined) ??
+      'lax',
+    cookieDomain: process.env.AUTH_COOKIE_DOMAIN?.trim() || undefined,
+  };
+  const notifications = {
+    emailProvider:
+      (process.env.EMAIL_PROVIDER?.trim().toUpperCase() as EnvNotificationProvider | undefined) ??
+      defaultNotifProvider,
+    smsProvider:
+      (process.env.SMS_PROVIDER?.trim().toUpperCase() as EnvNotificationProvider | undefined) ??
+      defaultNotifProvider,
+    whatsappProvider:
+      (process.env.WHATSAPP_PROVIDER?.trim().toUpperCase() as EnvNotificationProvider | undefined) ??
+      defaultNotifProvider,
+    providerTimeoutMs: Number(process.env.NOTIFICATION_PROVIDER_TIMEOUT_MS ?? '5000'),
+    webhookSecret: process.env.NOTIFICATION_WEBHOOK_SECRET?.trim() || undefined,
+    webhookToleranceSeconds: Number(process.env.NOTIFICATION_WEBHOOK_TOLERANCE_SECONDS ?? '300'),
+  };
   const minio = {
     endpoint: process.env.MINIO_ENDPOINT?.trim() || (isLocalDevOrTest ? '127.0.0.1' : undefined),
     port: Number(process.env.MINIO_PORT ?? '9000'),
@@ -98,6 +157,8 @@ export const appConfig = registerAs('app', (): AppConfig => {
     logLevel: (process.env.LOG_LEVEL as LogLevel | undefined) ?? 'info',
     databaseUrl,
     authTokenSecret,
+    auth,
+    notifications,
     paymentProvider,
     mockPaymentDefaultOutcome,
     redisUrl,

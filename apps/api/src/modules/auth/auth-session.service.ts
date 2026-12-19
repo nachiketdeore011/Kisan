@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, randomUUID } from 'node:crypto';
 import type { AppConfig } from '../../config/app.config';
@@ -7,10 +7,12 @@ import { AUTH_ERROR_CODES } from '../../common/auth/auth-errors';
 import { AppException } from '../../common/exceptions/app.exception';
 import { PrismaService } from '../../database/prisma.service';
 import { AuthAuditEventType, UserType } from '../../generated/prisma/client';
+import { DomainNotificationEventsService } from '../notifications/domain-notification-events.service';
 import { generateOpaqueToken, sha256Hex } from './auth-crypto.util';
 
 export interface IssuedSessionTokens {
   sessionId: string;
+  userType: UserType;
   accessToken: string;
   refreshToken: string;
   accessTokenExpiresAt: string;
@@ -20,13 +22,21 @@ export interface IssuedSessionTokens {
 
 @Injectable()
 export class AuthSessionService {
-  private readonly accessTtlSeconds = 15 * 60;
-  private readonly refreshTtlSeconds = 30 * 24 * 60 * 60;
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    @Optional() private readonly domainEvents?: DomainNotificationEventsService,
   ) {}
+
+  private getAccessTtlSeconds(): number {
+    const appCfg = this.configService.get<AppConfig>('app');
+    return appCfg?.auth?.accessTokenTtlSeconds ?? 15 * 60;
+  }
+
+  private getRefreshTtlSeconds(): number {
+    const appCfg = this.configService.get<AppConfig>('app');
+    return appCfg?.auth?.refreshTokenTtlSeconds ?? 30 * 24 * 60 * 60;
+  }
 
   private getSecret(): string {
     const appCfg = this.configService.get<AppConfig>('app');
@@ -63,8 +73,8 @@ export class AuthSessionService {
     const rawRefreshToken = generateOpaqueToken(32);
     const refreshTokenHash = sha256Hex(rawRefreshToken);
 
-    const accessExpSeconds = Math.floor(now.getTime() / 1000) + this.accessTtlSeconds;
-    const refreshExpiresAt = new Date(now.getTime() + this.refreshTtlSeconds * 1000);
+    const accessExpSeconds = Math.floor(now.getTime() / 1000) + this.getAccessTtlSeconds();
+    const refreshExpiresAt = new Date(now.getTime() + this.getRefreshTtlSeconds() * 1000);
 
     await this.prisma.authSession.create({
       data: {
@@ -84,6 +94,7 @@ export class AuthSessionService {
 
     const accessToken = this.signClaims({
       kind: params.userType === UserType.STAFF ? 'STAFF' : 'CUSTOMER',
+      tokenKind: 'ACCESS',
       sub: params.userId,
       sid: sessionId,
       jti,
@@ -92,6 +103,7 @@ export class AuthSessionService {
 
     return {
       sessionId,
+      userType: params.userType,
       accessToken,
       refreshToken: rawRefreshToken,
       accessTokenExpiresAt: new Date(accessExpSeconds * 1000).toISOString(),
@@ -141,6 +153,15 @@ export class AuthSessionService {
         });
       });
 
+      if (this.domainEvents) {
+        void this.domainEvents.emitAuthSecurityAlert({
+          userId: existing.userId,
+          eventType: 'SESSION_REUSE_DETECTED',
+          eventRef: existing.id,
+          correlationId: params.correlationId,
+        });
+      }
+
       throw new AppException(
         'Session has been revoked due to suspicious activity. Please sign in again',
         HttpStatus.UNAUTHORIZED,
@@ -172,18 +193,37 @@ export class AuthSessionService {
     const newJti = randomUUID();
     const newRawRefreshToken = generateOpaqueToken(32);
     const newRefreshHash = sha256Hex(newRawRefreshToken);
-    const accessExpSeconds = Math.floor(now.getTime() / 1000) + this.accessTtlSeconds;
-    const refreshExpiresAt = new Date(now.getTime() + this.refreshTtlSeconds * 1000);
+    const accessExpSeconds = Math.floor(now.getTime() / 1000) + this.getAccessTtlSeconds();
+    const refreshExpiresAt = new Date(now.getTime() + this.getRefreshTtlSeconds() * 1000);
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.authSession.update({
-        where: { id: existing.id },
+    // Atomic conditional revoke prevents concurrent rotation race conditions.
+    const rotated = await this.prisma.$transaction(async (tx) => {
+      const claim = await tx.authSession.updateMany({
+        where: { id: existing.id, revokedAt: null },
         data: {
           revokedAt: now,
           revocationReason: 'ROTATED',
           lastRefreshedAt: now,
         },
       });
+      if (claim.count === 0) {
+        await tx.authSession.updateMany({
+          where: { tokenFamilyId: existing.tokenFamilyId, revokedAt: null },
+          data: { revokedAt: now, revocationReason: 'TOKEN_REUSE_DETECTED' },
+        });
+        await tx.authAuditEvent.create({
+          data: {
+            userId: existing.userId,
+            sessionId: existing.id,
+            eventType: AuthAuditEventType.SESSION_REUSE_DETECTED,
+            ipAddress: params.ipAddress?.slice(0, 64),
+            userAgent: params.userAgent?.slice(0, 400),
+            correlationId: params.correlationId,
+            metadata: { tokenFamilyId: existing.tokenFamilyId, concurrentRace: true },
+          },
+        });
+        return false;
+      }
       await tx.authSession.create({
         data: {
           id: newSessionId,
@@ -210,10 +250,29 @@ export class AuthSessionService {
           metadata: { rotatedFromSessionId: existing.id },
         },
       });
+      return true;
     });
+
+    if (!rotated) {
+      if (this.domainEvents) {
+        void this.domainEvents.emitAuthSecurityAlert({
+          userId: existing.userId,
+          eventType: 'SESSION_REUSE_DETECTED',
+          eventRef: existing.id,
+          correlationId: params.correlationId,
+        });
+      }
+
+      throw new AppException(
+        'Session has been revoked due to suspicious activity. Please sign in again',
+        HttpStatus.UNAUTHORIZED,
+        AUTH_ERROR_CODES.AUTH_SESSION_REVOKED,
+      );
+    }
 
     const accessToken = this.signClaims({
       kind: existing.userType === UserType.STAFF ? 'STAFF' : 'CUSTOMER',
+      tokenKind: 'ACCESS',
       sub: existing.userId,
       sid: newSessionId,
       jti: newJti,
@@ -222,6 +281,7 @@ export class AuthSessionService {
 
     return {
       sessionId: newSessionId,
+      userType: existing.userType,
       accessToken,
       refreshToken: newRawRefreshToken,
       accessTokenExpiresAt: new Date(accessExpSeconds * 1000).toISOString(),

@@ -9,6 +9,12 @@ export type LogLevel = (typeof LOG_LEVELS)[number];
 export const PAYMENT_PROVIDERS = ['RAZORPAY', 'CASHFREE', 'MOCK'] as const;
 export type EnvPaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
 
+export const NOTIFICATION_PROVIDERS = ['MOCK', 'UNCONFIGURED'] as const;
+export type EnvNotificationProvider = (typeof NOTIFICATION_PROVIDERS)[number];
+
+export const AUTH_COOKIE_SAME_SITE_VALUES = ['lax', 'strict', 'none'] as const;
+export type EnvAuthCookieSameSite = (typeof AUTH_COOKIE_SAME_SITE_VALUES)[number];
+
 export const MOCK_GATEWAY_OUTCOMES = [
   'CREATED',
   'PENDING',
@@ -56,6 +62,43 @@ const envSchema = z
       .trim()
       .min(32, 'AUTH_TOKEN_SECRET must be at least 32 characters when provided')
       .optional(),
+    AUTH_EXPOSE_DEV_OTP: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((value) => (value === undefined ? false : value === 'true')),
+    AUTH_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
+    AUTH_REFRESH_TOKEN_TTL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(300)
+      .max(90 * 24 * 60 * 60)
+      .default(30 * 24 * 60 * 60),
+    AUTH_OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
+    AUTH_OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().min(10).max(300).default(30),
+    AUTH_OTP_MAX_ATTEMPTS: z.coerce.number().int().min(3).max(10).default(5),
+    AUTH_OTP_LOCK_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
+    AUTH_OTP_RATE_LIMIT_MAX: z.coerce.number().int().min(2).max(20).default(5),
+    AUTH_OTP_IP_RATE_LIMIT_MAX: z.coerce.number().int().min(5).max(100).default(20),
+    AUTH_COOKIE_ENABLED: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((value) => (value === undefined ? true : value === 'true')),
+    AUTH_COOKIE_SECURE: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((value) => (value === undefined ? undefined : value === 'true')),
+    AUTH_COOKIE_SAME_SITE: z.enum(AUTH_COOKIE_SAME_SITE_VALUES).default('lax'),
+    AUTH_COOKIE_DOMAIN: z.string().trim().min(1).optional(),
+    EMAIL_PROVIDER: z.enum(NOTIFICATION_PROVIDERS).optional(),
+    SMS_PROVIDER: z.enum(NOTIFICATION_PROVIDERS).optional(),
+    WHATSAPP_PROVIDER: z.enum(NOTIFICATION_PROVIDERS).optional(),
+    NOTIFICATION_PROVIDER_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(5000),
+    NOTIFICATION_WEBHOOK_SECRET: z
+      .string()
+      .trim()
+      .min(32, 'NOTIFICATION_WEBHOOK_SECRET must be at least 32 characters when provided')
+      .optional(),
+    NOTIFICATION_WEBHOOK_TOLERANCE_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
     PAYMENT_PROVIDER: z.enum(PAYMENT_PROVIDERS).optional(),
     MOCK_PAYMENT_DEFAULT_OUTCOME: z.enum(MOCK_GATEWAY_OUTCOMES).default('CREATED'),
     REDIS_URL: z
@@ -122,6 +165,46 @@ const envSchema = z
           path: ['PAYMENT_PROVIDER'],
           message:
             'MOCK payment provider cannot be used in production; configure a real PAYMENT_PROVIDER.',
+        });
+      }
+
+      if (data.AUTH_EXPOSE_DEV_OTP) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['AUTH_EXPOSE_DEV_OTP'],
+          message: 'AUTH_EXPOSE_DEV_OTP must be false in production.',
+        });
+      }
+
+      if (data.EMAIL_PROVIDER === 'MOCK') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['EMAIL_PROVIDER'],
+          message: 'MOCK EMAIL_PROVIDER cannot be used in production.',
+        });
+      }
+
+      if (data.SMS_PROVIDER === 'MOCK') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['SMS_PROVIDER'],
+          message: 'MOCK SMS_PROVIDER cannot be used in production.',
+        });
+      }
+
+      if (data.WHATSAPP_PROVIDER === 'MOCK') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['WHATSAPP_PROVIDER'],
+          message: 'MOCK WHATSAPP_PROVIDER cannot be used in production.',
+        });
+      }
+
+      if (data.AUTH_COOKIE_SAME_SITE === 'none' && data.AUTH_COOKIE_SECURE === false) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['AUTH_COOKIE_SECURE'],
+          message: 'AUTH_COOKIE_SECURE must be true when AUTH_COOKIE_SAME_SITE is none.',
         });
       }
     }

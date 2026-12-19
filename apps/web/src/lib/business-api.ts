@@ -244,33 +244,10 @@ export interface BusinessOrderDetail extends BusinessOrderSummary {
   }>;
 }
 
-const TOKEN_STORAGE_KEYS = {
-  customer: 'kisan_b2b_customer_token',
-  admin: 'kisan_b2b_admin_token',
-} as const;
-
 import { buildApiUrl, getApiBaseUrl } from './api-url';
+import { authorizedFetch, getStoredToken, setStoredToken } from './auth-session';
 
-export { buildApiUrl, getApiBaseUrl };
-
-export function getStoredToken(scope: 'customer' | 'admin'): string {
-  if (typeof window === 'undefined') {
-    return '';
-  }
-  return window.sessionStorage.getItem(TOKEN_STORAGE_KEYS[scope]) ?? '';
-}
-
-export function setStoredToken(scope: 'customer' | 'admin', token: string): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
-  const trimmed = token.trim();
-  if (!trimmed) {
-    window.sessionStorage.removeItem(TOKEN_STORAGE_KEYS[scope]);
-  } else {
-    window.sessionStorage.setItem(TOKEN_STORAGE_KEYS[scope], trimmed);
-  }
-}
+export { buildApiUrl, getApiBaseUrl, getStoredToken, setStoredToken };
 
 export function formatPaise(paise: number, currency = 'INR'): string {
   const rupees = paise / 100;
@@ -291,24 +268,24 @@ async function requestJson<T>(
     formData?: FormData;
   },
 ): Promise<T> {
-  const token = getStoredToken(options.scope);
   const headers: Record<string, string> = {};
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
   if (!options.formData && options.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(buildApiUrl(path), {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.formData
-      ? options.formData
-      : options.body !== undefined
-        ? JSON.stringify(options.body)
-        : undefined,
-  });
+  const res = await authorizedFetch(
+    path,
+    {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.formData
+        ? options.formData
+        : options.body !== undefined
+          ? JSON.stringify(options.body)
+          : undefined,
+    },
+    { scope: options.scope },
+  );
 
   if (!res.ok) {
     let envelope: ApiErrorEnvelope = {
@@ -347,12 +324,7 @@ async function downloadBlob(
   scope: 'customer' | 'admin',
   filename: string,
 ): Promise<void> {
-  const token = getStoredToken(scope);
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  const res = await fetch(buildApiUrl(path), { headers });
+  const res = await authorizedFetch(path, {}, { scope });
   if (!res.ok) {
     const parsed = (await res.json().catch(() => null)) as ApiErrorEnvelope | null;
     throw new BusinessApiError(

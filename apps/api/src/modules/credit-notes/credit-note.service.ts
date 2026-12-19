@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { CREDIT_NOTE_PDF_BACKOFF_DELAY_MS, CREDIT_NOTE_PDF_MAX_RETRIES } from '@kisan/contracts';
 import { randomUUID } from 'node:crypto';
 import type { AuthenticatedActor } from '../../common/auth/actor-context';
@@ -15,6 +15,7 @@ import {
 } from '../../generated/prisma/client';
 import { StructuredLoggerService } from '../../shared/logger/structured-logger.service';
 import { MinioObjectStorageService } from '../../shared/storage/minio-object-storage.service';
+import { DomainNotificationEventsService } from '../notifications/domain-notification-events.service';
 import { CreditNoteAccessPolicy } from './credit-note-access.policy';
 import { CreditNoteCalculatorService } from './credit-note-calculator.service';
 import { CREDIT_NOTE_ERROR_CODES, CreditNoteException } from './credit-note-errors';
@@ -50,6 +51,7 @@ export class CreditNoteService {
     private readonly storageService: MinioObjectStorageService,
     private readonly queueService: CreditNoteQueueService,
     private readonly logger: StructuredLoggerService,
+    @Optional() private readonly domainEvents?: DomainNotificationEventsService,
   ) {}
 
   async prepareCreditNote(
@@ -970,7 +972,7 @@ export class CreditNoteService {
     const issuedAt = new Date();
     const bucketName = this.storageService.getDefaultInvoicesBucket();
 
-    return this.repository.runInTransaction(async (tx) => {
+    const issued = await this.repository.runInTransaction(async (tx) => {
       await this.repository.lockCreditNoteRowForUpdate(params.creditNoteId, tx);
 
       const cn = await this.repository.findCreditNoteWithDetailsById(params.creditNoteId, tx);
@@ -1131,6 +1133,17 @@ export class CreditNoteService {
 
       return { creditNote: loaded, newlyIssued: true };
     });
+
+    if (issued.newlyIssued && this.domainEvents && issued.creditNote.creditNoteNumber) {
+      void this.domainEvents.emitCreditNoteIssuedEvent({
+        creditNoteId: issued.creditNote.id,
+        creditNoteNumber: issued.creditNote.creditNoteNumber,
+        orderId: issued.creditNote.orderId,
+        correlationId: params.correlationId,
+      });
+    }
+
+    return issued;
   }
 
   private async fetchVerifiedCreditNotePdf(

@@ -1,5 +1,4 @@
-import { buildApiUrl } from './api-url';
-import { getStoredToken, setStoredToken } from './business-api';
+import { authorizedFetch, getStoredToken, setStoredToken } from './auth-session';
 
 export interface PromotionErrorDetail {
   field: string;
@@ -169,19 +168,19 @@ async function promoRequest<T>(
   options: { method?: string; scope: 'customer' | 'admin' | 'public'; body?: unknown },
 ): Promise<T> {
   const headers: Record<string, string> = {};
-  if (options.scope !== 'public') {
-    const token = getStoredToken(options.scope);
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-  }
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(buildApiUrl(path), {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
+  const res = await authorizedFetch(
+    path,
+    {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    },
+    { scope: options.scope },
+  );
 
   if (!res.ok) {
     const fallback: PromotionErrorEnvelope = {

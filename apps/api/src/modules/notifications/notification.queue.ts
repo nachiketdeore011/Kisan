@@ -59,7 +59,7 @@ export class NotificationQueueService implements OnModuleDestroy {
         jobId: `notif_retry_${data.notificationId}_${Date.now()}`,
         attempts: NOTIFICATION_MAX_RETRIES,
         backoff: {
-          type: 'exponential',
+          type: 'exponential-jitter',
           delay: NOTIFICATION_RETRY_BACKOFF_DELAY_MS,
         },
         removeOnComplete: 500,
@@ -88,7 +88,7 @@ export class NotificationQueueService implements OnModuleDestroy {
         jobId: `notif_dispatch_${data.notificationId}`,
         attempts: NOTIFICATION_MAX_RETRIES,
         backoff: {
-          type: 'exponential',
+          type: 'exponential-jitter',
           delay: NOTIFICATION_RETRY_BACKOFF_DELAY_MS,
         },
         removeOnComplete: 500,

@@ -2415,7 +2415,9 @@ enum NotificationCategory {
 
 enum NotificationDeliveryStatus {
   QUEUED
+  PROCESSING
   SENDING
+  ACCEPTED_BY_PROVIDER
   SENT
   DELIVERED
   FAILED
@@ -2431,6 +2433,8 @@ enum NotificationAuditEventType {
   NOTIFICATION_CREATED
   NOTIFICATION_READ
   NOTIFICATION_RETRY_REQUESTED
+  NOTIFICATION_ACCEPTED_BY_PROVIDER
+  NOTIFICATION_SENT
   NOTIFICATION_DELIVERED
   NOTIFICATION_FAILED
   TEMPLATE_CREATED
@@ -2503,8 +2507,12 @@ model Notification {
   maxRetries               Int                        @default(5) @map("max_retries")
   safeErrorCode            String?                    @map("safe_error_code") @db.VarChar(80)
   safeErrorMessage         String?                    @map("safe_error_message") @db.VarChar(300)
-  providerName             String                     @default("MOCK_DISPATCHER") @map("provider_name") @db.VarChar(40)
+  providerName             String                     @default("UNCONFIGURED") @map("provider_name") @db.VarChar(40)
   providerMessageRef       String?                    @map("provider_message_ref") @db.VarChar(128)
+  idempotencyKey           String?                    @unique @map("idempotency_key") @db.VarChar(160)
+  isMockDelivery           Boolean                    @default(false) @map("is_mock_delivery")
+  deliveryReceiptStatus    String?                    @map("delivery_receipt_status") @db.VarChar(40)
+  lastCallbackAt           DateTime?                  @map("last_callback_at") @db.Timestamptz(6)
   providerMetadataRedacted Json?                      @map("provider_metadata_redacted")
   isRead                   Boolean                    @default(false) @map("is_read")
   readAt                   DateTime?                  @map("read_at") @db.Timestamptz(6)

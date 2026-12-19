@@ -22,6 +22,7 @@ export type AuthenticatedActor =
 
 export interface VerifiedActorClaims {
   kind: 'CUSTOMER' | 'GUEST' | 'STAFF';
+  tokenKind?: 'ACCESS' | 'REFRESH' | 'GUEST';
   sub: string;
   orderId?: string;
   otpVerificationRef?: string;
