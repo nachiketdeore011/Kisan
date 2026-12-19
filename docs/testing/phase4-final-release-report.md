@@ -28,6 +28,8 @@
 - Compatibility remediation: added a narrow pnpm patch for stream-json 3.7.0 that restores MinIO's `make()` JSONL parser export; offline audit remains clean.
 - Fifth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527346915
 - Fifth CI failure: the stream-json patch hunk declared an incorrect added-line count and was rejected before dependency installation.
+- Sixth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527532196
+- Sixth CI failure: lockfile did not record the newly configured `patchedDependencies` entry; lockfile-only resolution was rerun and audit remained clean.
 - Dependency audit: narrowed transitive overrides were added to `pnpm-workspace.yaml` for `decode-uri-component`, `effect`, `glob`, `minimatch`, and `stream-json`. Offline audit now reports no known vulnerabilities.
 - New CI run is required after pushing this remediation commit.
 
