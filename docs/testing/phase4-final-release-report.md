@@ -18,6 +18,9 @@
 - Failed job/step: `verify` / `Typecheck`.
 - Exact cause: API typecheck could not resolve `@kisan/contracts` because the shared contracts package declarations had not been built before recursive workspace typecheck.
 - Fix: added a contracts build step to `.github/workflows/ci.yml` and changed root `typecheck` to build `@kisan/contracts` first.
+- Remediation run: https://github.com/nachiketdeore011/Kisan/actions/runs/50526313042
+- Remediation run failure: contract resolution passed, but API typecheck found a missing `OrderStatus` import in `test/promotions.e2e-spec.ts`.
+- Follow-up fix: added the `OrderStatus` Prisma enum import and reran local API typecheck and payment unit tests.
 - Dependency audit: narrowed transitive overrides were added to `pnpm-workspace.yaml` for `decode-uri-component`, `effect`, `glob`, `minimatch`, and `stream-json`. Offline audit now reports no known vulnerabilities.
 - New CI run is required after pushing this remediation commit.
 

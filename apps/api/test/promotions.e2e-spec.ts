@@ -16,6 +16,7 @@ import {
   DiscountAllocationPolicy,
   InventoryBatchStatus,
   InvoiceRoundingPolicy,
+  OrderStatus,
   PackageUnit,
   PaymentMethod,
   PaymentProvider,
