@@ -38,6 +38,12 @@ import { RefundRateLimitGuard } from './refunds/refund-rate-limit.guard';
 import { RefundQueueService } from './refunds/refund.queue';
 import { RefundRepository } from './refunds/refund.repository';
 import { RefundService } from './refunds/refund.service';
+import { RazorpayPaymentGatewayProvider } from './gateway/razorpay-payment-gateway.provider';
+import { CashfreePaymentGatewayProvider } from './gateway/cashfree-payment-gateway.provider';
+import { RazorpayPaymentWebhookAdapter } from './webhooks/razorpay-payment-webhook.adapter';
+import { CashfreePaymentWebhookAdapter } from './webhooks/cashfree-payment-webhook.adapter';
+import { PaymentReconciliationService } from './reconciliation/payment-reconciliation.service';
+import { PaymentReconciliationAdminController } from './reconciliation/payment-reconciliation-admin.controller';
 
 @Module({
   imports: [CreditNoteModule, PromotionsModule, NotificationModule],
@@ -47,6 +53,7 @@ import { RefundService } from './refunds/refund.service';
     PaymentWebhookAdminController,
     RefundAdminController,
     RefundCustomerController,
+    PaymentReconciliationAdminController,
   ],
   providers: [
     PaymentRepository,
@@ -58,10 +65,14 @@ import { RefundService } from './refunds/refund.service';
       inject: [ConfigService],
       useFactory: (configService: ConfigService): PaymentGateway[] => {
         const appCfg = configService.get<AppConfig>('app');
+        const providers: PaymentGateway[] = [
+          new RazorpayPaymentGatewayProvider(configService),
+          new CashfreePaymentGatewayProvider(configService),
+        ];
         if (appCfg?.environment === 'development' || appCfg?.environment === 'test') {
-          return [new MockPaymentGatewayProvider(configService)];
+          providers.push(new MockPaymentGatewayProvider(configService));
         }
-        return [];
+        return providers;
       },
     },
     PaymentGatewayRegistry,
@@ -75,10 +86,14 @@ import { RefundService } from './refunds/refund.service';
       inject: [ConfigService],
       useFactory: (configService: ConfigService): PaymentWebhookAdapter[] => {
         const appCfg = configService.get<AppConfig>('app');
+        const adapters: PaymentWebhookAdapter[] = [
+          new RazorpayPaymentWebhookAdapter(configService),
+          new CashfreePaymentWebhookAdapter(configService),
+        ];
         if (appCfg?.environment === 'development' || appCfg?.environment === 'test') {
-          return [new MockPaymentWebhookAdapter(configService)];
+          adapters.push(new MockPaymentWebhookAdapter(configService));
         }
-        return [];
+        return adapters;
       },
     },
     PaymentWebhookRegistry,
@@ -90,6 +105,7 @@ import { RefundService } from './refunds/refund.service';
     RefundExceptionFilter,
     RefundRateLimitGuard,
     RefundService,
+    PaymentReconciliationService,
   ],
   exports: [
     PaymentService,
@@ -104,6 +120,7 @@ import { RefundService } from './refunds/refund.service';
     RefundLifecycleService,
     RefundRepository,
     RefundQueueService,
+    PaymentReconciliationService,
   ],
 })
 export class PaymentModule {}

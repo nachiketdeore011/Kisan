@@ -3,6 +3,7 @@ import type {
   EnvAuthCookieSameSite,
   EnvMockGatewayOutcome,
   EnvNotificationProvider,
+  EnvPaymentMode,
   EnvPaymentProvider,
   LogLevel,
   NodeEnvironment,
@@ -43,6 +44,24 @@ export interface AppConfig {
     webhookToleranceSeconds: number;
   };
   paymentProvider: EnvPaymentProvider;
+  paymentMode: EnvPaymentMode;
+  paymentHttpTimeoutMs: number;
+  razorpay: {
+    keyId?: string;
+    keySecret?: string;
+    webhookSecret?: string;
+    apiBaseUrl: string;
+  };
+  cashfree: {
+    appId?: string;
+    secretKey?: string;
+    webhookSecret?: string;
+    apiVersion: string;
+    apiBaseUrl: string;
+    returnUrl?: string;
+  };
+  reconciliationTolerancePaise: number;
+  paymentWebhookReplayToleranceSeconds: number;
   mockPaymentDefaultOutcome: EnvMockGatewayOutcome;
   redisUrl?: string;
   paymentMockWebhookSecret?: string;
@@ -78,6 +97,32 @@ export const appConfig = registerAs('app', (): AppConfig => {
   const authTokenSecret = process.env.AUTH_TOKEN_SECRET?.trim() || undefined;
   const paymentProvider =
     (process.env.PAYMENT_PROVIDER as EnvPaymentProvider | undefined) ?? 'MOCK';
+  const paymentMode =
+    (process.env.PAYMENT_MODE as EnvPaymentMode | undefined) ??
+    (environment === 'production' ? 'PRODUCTION' : 'SANDBOX');
+  const paymentHttpTimeoutMs = Number(process.env.PAYMENT_HTTP_TIMEOUT_MS ?? '10000');
+  const razorpay = {
+    keyId: process.env.RAZORPAY_KEY_ID?.trim() || undefined,
+    keySecret: process.env.RAZORPAY_KEY_SECRET?.trim() || undefined,
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || undefined,
+    apiBaseUrl: process.env.RAZORPAY_API_BASE_URL?.trim() || 'https://api.razorpay.com/v1',
+  };
+  const cashfree = {
+    appId: process.env.CASHFREE_APP_ID?.trim() || undefined,
+    secretKey: process.env.CASHFREE_SECRET_KEY?.trim() || undefined,
+    webhookSecret: process.env.CASHFREE_WEBHOOK_SECRET?.trim() || undefined,
+    apiVersion: process.env.CASHFREE_API_VERSION?.trim() || '2023-08-01',
+    apiBaseUrl:
+      process.env.CASHFREE_API_BASE_URL?.trim() ||
+      (paymentMode === 'PRODUCTION'
+        ? 'https://api.cashfree.com/pg'
+        : 'https://sandbox.cashfree.com/pg'),
+    returnUrl: process.env.CASHFREE_RETURN_URL?.trim() || undefined,
+  };
+  const reconciliationTolerancePaise = Number(process.env.RECONCILIATION_TOLERANCE_PAISE ?? '0');
+  const paymentWebhookReplayToleranceSeconds = Number(
+    process.env.PAYMENT_WEBHOOK_REPLAY_TOLERANCE_SECONDS ?? '300',
+  );
   const mockPaymentDefaultOutcome =
     (process.env.MOCK_PAYMENT_DEFAULT_OUTCOME as EnvMockGatewayOutcome | undefined) ?? 'CREATED';
   const redisUrl =
@@ -160,6 +205,12 @@ export const appConfig = registerAs('app', (): AppConfig => {
     auth,
     notifications,
     paymentProvider,
+    paymentMode,
+    paymentHttpTimeoutMs,
+    razorpay,
+    cashfree,
+    reconciliationTolerancePaise,
+    paymentWebhookReplayToleranceSeconds,
     mockPaymentDefaultOutcome,
     redisUrl,
     paymentMockWebhookSecret,

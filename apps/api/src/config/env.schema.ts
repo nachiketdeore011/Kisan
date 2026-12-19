@@ -9,6 +9,9 @@ export type LogLevel = (typeof LOG_LEVELS)[number];
 export const PAYMENT_PROVIDERS = ['RAZORPAY', 'CASHFREE', 'MOCK'] as const;
 export type EnvPaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
 
+export const PAYMENT_MODES = ['SANDBOX', 'PRODUCTION'] as const;
+export type EnvPaymentMode = (typeof PAYMENT_MODES)[number];
+
 export const NOTIFICATION_PROVIDERS = ['MOCK', 'UNCONFIGURED'] as const;
 export type EnvNotificationProvider = (typeof NOTIFICATION_PROVIDERS)[number];
 
@@ -100,7 +103,26 @@ const envSchema = z
       .optional(),
     NOTIFICATION_WEBHOOK_TOLERANCE_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
     PAYMENT_PROVIDER: z.enum(PAYMENT_PROVIDERS).optional(),
+    PAYMENT_MODE: z.enum(PAYMENT_MODES).optional(),
+    PAYMENT_HTTP_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000),
     MOCK_PAYMENT_DEFAULT_OUTCOME: z.enum(MOCK_GATEWAY_OUTCOMES).default('CREATED'),
+    RAZORPAY_KEY_ID: z.string().trim().min(1).optional(),
+    RAZORPAY_KEY_SECRET: z.string().trim().min(1).optional(),
+    RAZORPAY_WEBHOOK_SECRET: z.string().trim().min(1).optional(),
+    RAZORPAY_API_BASE_URL: z.string().trim().url().optional(),
+    CASHFREE_APP_ID: z.string().trim().min(1).optional(),
+    CASHFREE_SECRET_KEY: z.string().trim().min(1).optional(),
+    CASHFREE_WEBHOOK_SECRET: z.string().trim().min(1).optional(),
+    CASHFREE_API_VERSION: z.string().trim().min(1).default('2023-08-01'),
+    CASHFREE_API_BASE_URL: z.string().trim().url().optional(),
+    CASHFREE_RETURN_URL: z.string().trim().url().optional(),
+    RECONCILIATION_TOLERANCE_PAISE: z.coerce.number().int().min(0).max(100).default(0),
+    PAYMENT_WEBHOOK_REPLAY_TOLERANCE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(30)
+      .max(3600)
+      .default(300),
     REDIS_URL: z
       .string()
       .trim()
@@ -166,6 +188,56 @@ const envSchema = z
           message:
             'MOCK payment provider cannot be used in production; configure a real PAYMENT_PROVIDER.',
         });
+      }
+
+      if (data.PAYMENT_PROVIDER === 'RAZORPAY') {
+        if (!data.RAZORPAY_KEY_ID) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['RAZORPAY_KEY_ID'],
+            message: 'RAZORPAY_KEY_ID is required in production when PAYMENT_PROVIDER=RAZORPAY.',
+          });
+        }
+        if (!data.RAZORPAY_KEY_SECRET) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['RAZORPAY_KEY_SECRET'],
+            message: 'RAZORPAY_KEY_SECRET is required in production when PAYMENT_PROVIDER=RAZORPAY.',
+          });
+        }
+        if (!data.RAZORPAY_WEBHOOK_SECRET) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['RAZORPAY_WEBHOOK_SECRET'],
+            message:
+              'RAZORPAY_WEBHOOK_SECRET is required in production when PAYMENT_PROVIDER=RAZORPAY.',
+          });
+        }
+      }
+
+      if (data.PAYMENT_PROVIDER === 'CASHFREE') {
+        if (!data.CASHFREE_APP_ID) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['CASHFREE_APP_ID'],
+            message: 'CASHFREE_APP_ID is required in production when PAYMENT_PROVIDER=CASHFREE.',
+          });
+        }
+        if (!data.CASHFREE_SECRET_KEY) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['CASHFREE_SECRET_KEY'],
+            message: 'CASHFREE_SECRET_KEY is required in production when PAYMENT_PROVIDER=CASHFREE.',
+          });
+        }
+        if (!data.CASHFREE_WEBHOOK_SECRET) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['CASHFREE_WEBHOOK_SECRET'],
+            message:
+              'CASHFREE_WEBHOOK_SECRET is required in production when PAYMENT_PROVIDER=CASHFREE.',
+          });
+        }
       }
 
       if (data.AUTH_EXPOSE_DEV_OTP) {

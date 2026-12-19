@@ -73,6 +73,9 @@ describe('validateEnv', () => {
       CORS_ORIGINS: 'https://store.example.com',
       DATABASE_URL: 'postgresql://user:pass@localhost:5432/kisan',
       PAYMENT_PROVIDER: 'RAZORPAY',
+      RAZORPAY_KEY_ID: 'test_key_id',
+      RAZORPAY_KEY_SECRET: 'test_key_secret',
+      RAZORPAY_WEBHOOK_SECRET: 'test_webhook_secret',
     });
 
     expect(result.NODE_ENV).toBe('production');

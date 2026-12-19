@@ -1752,6 +1752,55 @@ enum RefundAttemptStatus {
   FAILED
 }
 
+enum PaymentReconciliationStatus {
+  MATCHED
+  AMOUNT_MISMATCH
+  CURRENCY_MISMATCH
+  STATUS_MISMATCH
+  MISSING_PROVIDER_RECORD
+  DELAYED_REFUND
+  DUPLICATE_PROVIDER_REF
+  PROVIDER_ERROR
+}
+
+enum PaymentReconciliationReviewStatus {
+  NOT_REQUIRED
+  PENDING_REVIEW
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+model PaymentReconciliationRecord {
+  id                     String                         @id @default(uuid()) @db.Uuid
+  paymentId              String?                        @map("payment_id") @db.Uuid
+  refundId               String?                        @map("refund_id") @db.Uuid
+  orderId                String?                        @map("order_id") @db.Uuid
+  provider               PaymentProvider
+  providerOrderRef       String?                        @map("provider_order_ref") @db.VarChar(128)
+  providerTransactionRef String?                        @map("provider_transaction_ref") @db.VarChar(128)
+  providerRefundRef      String?                        @map("provider_refund_ref") @db.VarChar(128)
+  recordType             String                         @map("record_type") @db.VarChar(24)
+  internalStatus         String                         @map("internal_status") @db.VarChar(40)
+  providerStatus         String?                        @map("provider_status") @db.VarChar(40)
+  internalAmountPaise    Int                            @map("internal_amount_paise")
+  providerAmountPaise    Int?                           @map("provider_amount_paise")
+  internalCurrency       String                         @default("INR") @map("internal_currency") @db.VarChar(8)
+  providerCurrency       String?                        @map("provider_currency") @db.VarChar(8)
+  discrepancyStatus      PaymentReconciliationStatus
+  reviewStatus           PaymentReconciliationReviewStatus @default(PENDING_REVIEW) @map("review_status")
+  discrepancyNote        String?                        @map("discrepancy_note") @db.VarChar(500)
+  reviewedByUserId       String?                        @map("reviewed_by_user_id") @db.Uuid
+  reviewNote             String?                        @map("review_note") @db.VarChar(500)
+  reviewedAt             DateTime?                      @map("reviewed_at") @db.Timestamptz(6)
+  checkedAt              DateTime                       @default(now()) @map("checked_at") @db.Timestamptz(6)
+
+  @@index([provider, discrepancyStatus, checkedAt])
+  @@index([paymentId, checkedAt])
+  @@index([refundId, checkedAt])
+  @@index([reviewStatus, checkedAt])
+  @@map("payment_reconciliation_records")
+}
+
 model Refund {
   id                 String          @id @default(uuid()) @db.Uuid
   refundReference    String          @unique @map("refund_reference") @db.VarChar(64)

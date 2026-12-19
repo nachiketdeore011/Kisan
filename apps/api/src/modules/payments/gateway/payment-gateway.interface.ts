@@ -84,6 +84,13 @@ export interface NormalizedGatewayRefundResponse {
   isAuthoritativelyVerified: boolean;
 }
 
+export interface GatewayFetchRefundRequest {
+  internalRefundId: string;
+  originalProviderOrderRef: string | null;
+  originalProviderTransactionRef: string | null;
+  providerRefundRef: string;
+}
+
 export interface PaymentGateway {
   readonly provider: PaymentProvider;
   initiatePayment(request: GatewayInitiatePaymentRequest): Promise<NormalizedGatewayResponse>;
@@ -91,6 +98,7 @@ export interface PaymentGateway {
   verifyPayment(request: GatewayVerifyPaymentRequest): Promise<NormalizedGatewayResponse>;
   normalizeResponse(rawOutcome: unknown): NormalizedGatewayResponse;
   initiateRefund(request: GatewayInitiateRefundRequest): Promise<NormalizedGatewayRefundResponse>;
+  fetchRefund?(request: GatewayFetchRefundRequest): Promise<NormalizedGatewayRefundResponse>;
 }
 
 export const PAYMENT_GATEWAY_PROVIDERS = Symbol('PAYMENT_GATEWAY_PROVIDERS');
