@@ -26,6 +26,8 @@
 - Fourth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50526807821
 - Fourth CI failure: three unit suites could not load MinIO because the first stream-json override changed the legacy `stream-json/jsonl/Parser.js` export.
 - Compatibility remediation: added a narrow pnpm patch for stream-json 3.7.0 that restores MinIO's `make()` JSONL parser export; offline audit remains clean.
+- Fifth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527346915
+- Fifth CI failure: the stream-json patch hunk declared an incorrect added-line count and was rejected before dependency installation.
 - Dependency audit: narrowed transitive overrides were added to `pnpm-workspace.yaml` for `decode-uri-component`, `effect`, `glob`, `minimatch`, and `stream-json`. Offline audit now reports no known vulnerabilities.
 - New CI run is required after pushing this remediation commit.
 

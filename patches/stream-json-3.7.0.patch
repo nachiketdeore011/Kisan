@@ -2,7 +2,7 @@ diff --git a/src/jsonl/Parser.js b/src/jsonl/Parser.js
 new file mode 100755
 --- /dev/null
 +++ b/src/jsonl/Parser.js
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,7 @@
 +import parser, { jsonlParser } from './parser.js';
 +
 +export function make(options) {
