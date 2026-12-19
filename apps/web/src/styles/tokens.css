@@ -1,0 +1,51 @@
+:root {
+  /* Brand Colors - Option 3: Modern Premium Indian Natural Foods */
+  --color-brand-primary: #1f442e;
+  --color-brand-primary-hover: #163322;
+  --color-brand-primary-foreground: #faf6ee;
+
+  --color-brand-secondary: #7a4e24;
+  --color-brand-secondary-hover: #623d1b;
+  --color-brand-secondary-foreground: #faf6ee;
+
+  /* Background & Surfaces */
+  --color-background: #faf6ee;
+  --color-surface: #ffffff;
+  --color-surface-cream: #f3ece0;
+
+  /* Typography Colors (WCAG AA/AAA compliant on ivory/cream/white) */
+  --color-text-primary: #1b221c;
+  --color-text-secondary: #4a554c;
+
+  /* Borders */
+  --color-border: #ddd4c4;
+  --color-border-strong: #c4b8a3;
+
+  /* Semantic Status Colors */
+  --color-success: #1f5e3b;
+  --color-success-surface: #e9f3ec;
+  --color-warning: #8a5300;
+  --color-warning-surface: #fdf3e1;
+  --color-error: #9e2a2b;
+  --color-error-surface: #fcebeb;
+
+  /* Typography Families */
+  --font-display: 'Georgia', 'Iowan Old Style', 'Palatino Linotype', serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Border Radius Scale */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-full: 9999px;
+}
