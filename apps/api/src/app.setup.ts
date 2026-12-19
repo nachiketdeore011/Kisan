@@ -53,7 +53,27 @@ export function configureApp(app: NestExpressApplication): AppConfig {
   app.useBodyParser('json', { limit: appCfg.requestBodyLimit });
   app.useBodyParser('urlencoded', { extended: true, limit: appCfg.requestBodyLimit });
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy:
+        appCfg.environment === 'production'
+          ? {
+              directives: {
+                defaultSrc: ["'none'"],
+                frameAncestors: ["'none'"],
+                baseUri: ["'none'"],
+                formAction: ["'none'"],
+              },
+            }
+          : false,
+      hsts:
+        appCfg.environment === 'production'
+          ? { maxAge: 31536000, includeSubDomains: true, preload: true }
+          : false,
+      frameguard: { action: 'deny' },
+      referrerPolicy: { policy: 'no-referrer' },
+    }),
+  );
 
   app.enableCors({
     origin: (origin, callback) => {

@@ -33,6 +33,7 @@ import { PromotionUsageService } from './promotion-usage.service';
     PromotionAdminService,
   ],
   exports: [
+    PromotionRepository,
     PromotionEngineService,
     PromotionUsageService,
     PromotionLifecycleService,

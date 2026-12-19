@@ -127,3 +127,16 @@ pnpm test:e2e:web
 # Run backend Supertest E2E tests (requires PostgreSQL, Redis, MinIO running)
 pnpm test:e2e:api
 ```
+
+## Release Readiness
+
+Phase 4 operational and release documentation is maintained under:
+
+- [Local setup](./docs/operations/local-setup.md)
+- [Backup and restore](./docs/operations/backup-and-restore.md)
+- [Troubleshooting](./docs/operations/troubleshooting.md)
+- [Release readiness checklist](./docs/operations/release-readiness-checklist.md)
+- [Security review](./docs/security/security-review.md)
+- [Test strategy and results](./docs/testing/test-strategy-and-results.md)
+- [External integrations](./docs/operations/external-integrations.md)
+- [Final architecture](./docs/architecture/final-architecture.md)

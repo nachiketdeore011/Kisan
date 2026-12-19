@@ -3,6 +3,7 @@ export interface SiteConfig {
   brandTagline: string;
   brandMarkLabel: string;
   description: string;
+  siteUrl: string;
 }
 
 /**
@@ -17,4 +18,5 @@ export const siteConfig: SiteConfig = {
   brandMarkLabel: process.env.NEXT_PUBLIC_BRAND_MARK?.trim() || '[BRAND]',
   description:
     'Company-owned direct-to-consumer digital storefront foundation for natural Indian pantry staples.',
+  siteUrl: (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, ''),
 };

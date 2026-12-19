@@ -36,7 +36,8 @@
     "db:health": "pnpm --filter @kisan/api db:health",
     "bootstrap:admin": "pnpm --filter @kisan/api bootstrap:admin",
     "test:e2e:api": "pnpm --filter @kisan/api test:e2e",
-    "test:e2e:web": "pnpm --filter @kisan/web test:e2e"
+    "test:e2e:web": "pnpm --filter @kisan/web test:e2e",
+    "test:load": "node scripts/load-test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
