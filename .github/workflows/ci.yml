@@ -13,12 +13,38 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
+      postgres:
+        image: postgres:17-alpine
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: kisan
+          POSTGRES_PASSWORD: kisan_ci_password
+          POSTGRES_DB: kisan_ci
+        options: >-
+          --health-cmd "pg_isready -U kisan -d kisan_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
       redis:
         image: redis:7-alpine
         ports:
           - 6379:6379
         options: >-
           --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      minio:
+        image: cgr.dev/chainguard/minio:latest
+        ports:
+          - 9000:9000
+          - 9001:9001
+        env:
+          MINIO_ROOT_USER: kisan_ci
+          MINIO_ROOT_PASSWORD: kisan_ci_password
+        options: >-
+          --health-cmd "mc alias set local http://127.0.0.1:9000 kisan_ci kisan_ci_password >/dev/null 2>&1 && mc ready local"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -49,6 +75,11 @@ jobs:
       - name: Validate Prisma schema
         run: pnpm db:validate
 
+      - name: Apply migrations to isolated CI database
+        env:
+          DATABASE_URL: postgresql://kisan:kisan_ci_password@127.0.0.1:5432/kisan_ci?schema=public
+        run: pnpm db:migrate:deploy
+
       - name: Build shared contracts
         run: pnpm --filter @kisan/contracts build
 
@@ -66,6 +97,30 @@ jobs:
 
       - name: Unit tests
         run: pnpm test
+
+      - name: API E2E tests
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://kisan:kisan_ci_password@127.0.0.1:5432/kisan_ci?schema=public
+          REDIS_URL: redis://127.0.0.1:6379
+          PAYMENT_PROVIDER: MOCK
+          EMAIL_PROVIDER: MOCK
+          SMS_PROVIDER: MOCK
+          WHATSAPP_PROVIDER: MOCK
+          AUTH_TOKEN_SECRET: ci-test-secret-minimum-32-characters-long
+          AUTH_EXPOSE_DEV_OTP: true
+        run: pnpm test:e2e:api
+
+      - name: Dependency audit
+        run: pnpm audit
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @kisan/web test:e2e:install
+
+      - name: Playwright E2E tests
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:4000
+        run: pnpm test:e2e:web
 
       - name: Build
         run: pnpm build

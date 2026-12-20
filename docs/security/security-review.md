@@ -15,8 +15,8 @@
 - Medium: Real provider sandbox credentials and signed webhook delivery have not been supplied or verified.
 - Medium: Tax configuration is not Chartered Accountant verified.
 - Medium: Public legal pages and final business contact information remain placeholders.
-- Medium: Production GitHub Actions has not yet executed on GitHub.
-- Low: Local benchmark and browser E2E results require a live service environment.
-- Medium: Offline `pnpm audit --offline` found 12 dependency vulnerabilities: 2 high, 9 moderate and 1 low. Affected areas include `decode-uri-component`, Prisma's `effect`, MinIO transitive `stream-json`, and CLI tooling `glob`/`minimatch`.
+- Medium: Real GitHub Actions execution for the gap-closure workflow is required after the final commit.
+- Low: Browser E2E and automated axe results require a working local Playwright installation.
+- Resolved: The latest online `pnpm audit` reports no known vulnerabilities. Earlier offline findings were superseded by compatible dependency resolution and the latest online result.
 
 No secret values are recorded in this document.

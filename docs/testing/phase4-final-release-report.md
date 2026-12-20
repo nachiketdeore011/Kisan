@@ -4,6 +4,7 @@
 
 - **Source implementation complete:** Partially complete; Phase 4 repository foundations are implemented, with external and full live workflow verification remaining.
 - **Local installation verified:** The lockfile and dependency audit are clean, but repeated Windows `pnpm install --frozen-lockfile --offline` attempts encounter OneDrive/VS Code file-lock sharing violations under `node_modules/.pnpm`.
+- **Windows frozen install:** A clean `C:\dev\Kisan` clone was created, but a serial frozen install was still blocked in this environment by a process/file handle during `node_modules/.pnpm` import. The exact failure is not a lockfile mismatch.
 - **Local startup verified:** API, worker and Next.js startup passed. PostgreSQL, Redis and MinIO were healthy; the MinIO healthcheck was corrected to use `mc alias` and `mc ready`.
 - **Functional workflows verified:** API unit suite and complete API E2E suite passed. Live browser smoke and responsive checks passed.
 - **Security review completed:** Repository-level review completed; external provider and legal verification remain.
@@ -25,7 +26,7 @@
 - Third CI failure: worker typecheck could not resolve `@kisan/api/worker-runtime` because API declarations had not been built.
 - Fourth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50526807821
 - Fourth CI failure: three unit suites could not load MinIO because the first stream-json override changed the legacy `stream-json/jsonl/Parser.js` export.
-- Compatibility remediation: added a narrow pnpm patch for stream-json 3.7.0 that restores MinIO's `make()` JSONL parser export; offline audit remains clean.
+- Compatibility remediation: incompatible stream-json 3.7 overrides and patches were removed. MinIO-compatible resolution was restored and the latest online `pnpm audit` reports no known vulnerabilities.
 - Fifth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527346915
 - Fifth CI failure: the stream-json patch hunk declared an incorrect added-line count and was rejected before dependency installation.
 - Sixth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527532196
@@ -35,8 +36,8 @@
 - Worker CI remediation: worker build now precedes unit tests, and the CI job provides a Redis 7 health-checked service for queue tests.
 - Successful CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50528725695
 - Successful CI commit SHA: `e344662c6231a861a3666bdbc323651bf31fc099`
-- Dependency audit: narrowed transitive overrides were added to `pnpm-workspace.yaml` for `decode-uri-component`, `effect`, `glob`, `minimatch`, and `stream-json`. Offline audit now reports no known vulnerabilities.
-- New CI run is required after pushing this remediation commit.
+- Dependency audit: narrowed transitive overrides remain for `decode-uri-component`, `effect`, `glob`, and `minimatch`. Online `pnpm audit` currently reports no known vulnerabilities.
+- Gap-closure CI: the workflow now provisions PostgreSQL, Redis and MinIO and executes migrations, API E2E, worker/unit tests and Playwright. It requires a new successful GitHub Actions run after this gap-closure commit.
 
 ## B. Task completion matrix
 

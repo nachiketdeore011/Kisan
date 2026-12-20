@@ -6,9 +6,6 @@ overrides:
   effect: 3.22.1
   glob: 14.0.6
   minimatch: 11.0.13
-  stream-json: 3.7.0
-patchedDependencies:
-  stream-json@3.7.0: patches/stream-json-3.7.0.patch
 allowBuilds:
   '@parcel/watcher': true
   '@prisma/engines': true

@@ -10,6 +10,12 @@
 - [ ] Frontend and API builds pass.
 - [ ] Backup and restore rehearsal passes.
 - [ ] CI executes successfully on the latest commit.
+- [ ] PostgreSQL, Redis and MinIO service health pass in GitHub Actions.
+- [ ] API E2E suite passes in GitHub Actions.
+- [ ] Worker unit tests pass with Redis available.
+- [ ] Playwright Chromium E2E suite passes.
+- [ ] Automated axe accessibility scan passes; manual WCAG review remains required.
+- [ ] Windows frozen install passes outside OneDrive or the manual procedure is documented.
 
 ## External release blockers
 

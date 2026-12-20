@@ -6,12 +6,15 @@
 - API E2E tests cover identity, commerce, payments, refunds, invoices, credit notes, fulfilment, support and notifications.
 - Playwright E2E tests cover the storefront and major public/admin flows.
 - A repository load script provides a modest local latency and error-rate baseline.
+- Playwright coverage includes public homepage and portal routes plus a responsive/axe accessibility test.
 
 ## Current executed API result
 
 The latest complete API unit run passed 42 suites and 146 tests. Prisma generation and validation passed. API build, API lint and API typecheck passed.
 
 A short local load probe passed 3,456 requests over 10 seconds at 5 concurrent users with 0% errors.
+
+The latest online `pnpm audit` reports no known vulnerabilities.
 
 No external provider transaction, live SMS, live email or live WhatsApp operation was performed.
 
