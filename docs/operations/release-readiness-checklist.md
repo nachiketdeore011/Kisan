@@ -15,8 +15,7 @@
 - [x] Controlled local load test passed: 6,189 requests/10 seconds, 618.9 req/s, 7.47 ms median, 12.97 ms p95, 18.34 ms p99, 0% errors.
 - [x] Isolated PostgreSQL backup restored into `kisan_audit_restore_20261220`; essential table counts and 27 migrations verified.
 - [x] Worker queues started against isolated Redis and graceful shutdown completed. Worker restart/retry behavior was not verified in this run.
-- [x] GitHub Actions run [#21](https://github.com/nachiketdeore011/Kisan/actions/runs/50621485133) passed on commit `91630a0ce0807858f23834c07cdd5c68ac0b067d`.
-- [ ] Current local browser workflow tests and documentation changes have not yet been verified by a new GitHub Actions run.
+- [x] GitHub Actions run [#22](https://github.com/nachiketdeore011/Kisan/actions/runs/50624192795) passed on commit `06462316ef7fcdca852291090ef93084796bb699`, including API E2E, dependency audit threshold, controlled load, Playwright and artifact upload.
 - [ ] Full `pnpm dev` orchestration was not run because the default web port was occupied; API readiness, alternate-port web startup and worker lifecycle were tested separately.
 - [x] Windows frozen install passed outside OneDrive. The original OneDrive file-lock cause remains unverified; safe manual steps are in [local-setup.md](./local-setup.md).
 - [ ] Dependency audit is clean. Current online audit reports three moderate transitive `stream-json` advisories; remediation is documented in [security-review.md](../security/security-review.md).

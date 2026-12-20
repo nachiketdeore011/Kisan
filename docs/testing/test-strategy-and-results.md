@@ -83,11 +83,10 @@ when MinIO publishes a compatible dependency update.
 
 ## CI status and external limitations
 
-GitHub Actions run [#21](https://github.com/nachiketdeore011/Kisan/actions/runs/50621485133)
-passed on commit `91630a0ce0807858f23834c07cdd5c68ac0b067d`. It predates the
-five additional mocked browser workflow tests and current documentation
-updates; this new work still requires a CI run before its browser coverage can
-be claimed as CI-verified.
+GitHub Actions run [#22](https://github.com/nachiketdeore011/Kisan/actions/runs/50624192795)
+passed on commit `06462316ef7fcdca852291090ef93084796bb699`. The run completed
+the API E2E, dependency audit threshold, controlled load test, Chromium
+installation, 59-test Playwright suite, and artifact upload successfully.
 
 No live payment transaction, webhook, email, SMS or WhatsApp delivery was
 performed. Company/legal details, CA-approved GST/HSN configuration, final

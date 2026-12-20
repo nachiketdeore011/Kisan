@@ -3,18 +3,18 @@
 **Verification date:** 2026-12-20
 **Workspace:** `C:\dev\Kisan` (non-OneDrive clone)
 **Current classification:** **LOCAL TESTING READY — conditional**
-**Latest successful CI run verified before this change:** [#21](https://github.com/nachiketdeore011/Kisan/actions/runs/50621485133)
-**CI commit:** `91630a0ce0807858f23834c07cdd5c68ac0b067d`
+**Latest successful CI run:** [#22](https://github.com/nachiketdeore011/Kisan/actions/runs/50624192795)
+**CI commit:** `06462316ef7fcdca852291090ef93084796bb699`
 
 ## Executive summary
 
-The latest verified GitHub Actions run #21 passed on commit `91630a0`. Local
+GitHub Actions run #22 passed on commit `0646231`. Local
 verification in the non-OneDrive clone passed workspace lint, typecheck, unit
 tests, build, 18 API E2E suites/60 tests, and an expanded Playwright suite of
 59 tests. A repeat browser run found and fixed a 4.44:1 contrast issue in the
 empty-orders message. The browser suite includes five new mocked UI workflow
-tests; these tests and the documentation changes still require a GitHub
-Actions run on the current changes before being described as CI-verified.
+tests; CI completed API E2E, dependency audit threshold, controlled load,
+Chromium installation, browser E2E and artifact upload successfully.
 
 The online dependency audit is not clean: three moderate transitive
 `stream-json` advisories remain. OneDrive installation previously failed with
@@ -44,7 +44,7 @@ configuration were used. No production deployment is approved.
 | Worker lifecycle | Worker daemon startup and exported `shutdown()` | Yes | Queues started against isolated Redis; worker and Prisma shut down cleanly. | — | Restart persistence/retry behavior was not verified in this run. |
 | Backup/restore | Isolated PostgreSQL backup and separate restore | Yes | Restored into `kisan_audit_restore_20261220`; users 55, orders 42, payments 36, invoices 15, credit notes 8, payment history 9; 27 migrations. | Separate databases used; no business database overwritten. | None for this isolated rehearsal. |
 | Full dev orchestration | `pnpm dev` | No | Not run. Web returned HTTP 200 on alternate port 3112; Playwright server ran on 3113 because port 3000 was occupied; API readiness and worker lifecycle were checked separately. | Default-port conflict. | Verify `pnpm dev` with free default ports. |
-| Latest verified CI | GitHub Actions run #21 | Yes | Successful on commit `91630a0ce0807858f23834c07cdd5c68ac0b067d`. | This predates the five new mocked browser workflow tests and current docs. | Push and verify a new CI run for the current changes. |
+| Latest verified CI | GitHub Actions run #22 | Yes | Successful on commit `06462316ef7fcdca852291090ef93084796bb699`; all workflow steps passed, including API E2E, audit threshold, build, controlled load, Playwright and artifact upload. | Moderate advisories remain visible despite the high-severity threshold passing. | None for this CI run; provider and dependency limitations remain. |
 
 ## Previous CI failure and remediation
 
@@ -55,8 +55,9 @@ had no accessible name. The select received an associated label, alongside
 other labels/landmark/contrast corrections. Remediation commit
 `0e64b24234eacbc62d5221fbf5a83936aff7ba86` passed run
 [#20](https://github.com/nachiketdeore011/Kisan/actions/runs/50620837392).
-The latest verified run is #21, which also passed. The new browser workflow
-tests in this work are local-only until a CI run on their commit completes.
+Run #21 passed on the following documentation commit. Run #22 passed on
+`06462316ef7fcdca852291090ef93084796bb699` with the new browser workflows,
+the API E2E suite, audit threshold, load test, build and artifact upload.
 
 ## Dependency audit details
 
@@ -98,7 +99,7 @@ content. Mock providers must not be activated in production.
 
 **LOCAL TESTING READY — conditional.** Local unit, build, API E2E, browser,
 accessibility, backup/restore and controlled-load checks passed. Three moderate
-dependency advisories remain, the OneDrive file-lock owner is unknown, the
-complete `pnpm dev` orchestration was not run, and the latest verified CI run
-predates the current changes. External/legal/provider and manual accessibility
-checks remain open. Staging and production approval are not supported.
+dependency advisories remain, the OneDrive file-lock owner is unknown, and the
+complete `pnpm dev` orchestration was not run. External/legal/provider and
+manual accessibility checks remain open. Staging and production approval are
+not supported.

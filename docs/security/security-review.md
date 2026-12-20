@@ -47,11 +47,12 @@ The original Playwright CI failure was an axe `select-name` violation on the
 product sorting select on `/products`; it now has an associated label.
 Remediation passed in
 [run #20](https://github.com/nachiketdeore011/Kisan/actions/runs/50620837392).
-The latest verified CI run before the current local workflow-test and
-documentation changes is
-[#21](https://github.com/nachiketdeore011/Kisan/actions/runs/50621485133) on
-commit `91630a0ce0807858f23834c07cdd5c68ac0b067d`. The 59-test local browser
-suite includes five new tests that have not yet been verified in CI.
+GitHub Actions run
+[#22](https://github.com/nachiketdeore011/Kisan/actions/runs/50624192795)
+passed on commit `06462316ef7fcdca852291090ef93084796bb699`, including the
+59-test browser suite with the five new mocked UI workflows. This CI result
+does not resolve the dependency audit findings or establish external provider
+readiness.
 
 The Windows OneDrive frozen-install failure was `os error 32` on files under
 `node_modules/.pnpm`. No project pnpm/Node process was found; VS Code and
