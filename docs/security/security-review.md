@@ -44,7 +44,9 @@ GitHub Actions run
 [#19](https://github.com/nachiketdeore011/Kisan/actions/runs/50615289508)
 failed at Playwright E2E because the product sorting select on `/products`
 had no accessible name. The select now has an associated label, and the
-expanded local browser suite passes. CI for the remediation commit is pending.
+expanded local browser suite passes. Remediation commit
+`0e64b24234eacbc62d5221fbf5a83936aff7ba86` passed all steps in
+[run #20](https://github.com/nachiketdeore011/Kisan/actions/runs/50620837392).
 
 ## External blockers
 

@@ -14,7 +14,7 @@
 - [x] Local PostgreSQL, Redis and MinIO health checks passed; private buckets were present.
 - [x] Controlled local load test passed: 4,307 requests/10 seconds, 430.7 req/s, 10.88 ms median, 16.82 ms p95, 21.66 ms p99, 0% errors.
 - [x] Prior isolated backup/restore rehearsal is recorded in the phase 4 report; it was not rerun for this verification.
-- [ ] Latest remediation commit's GitHub Actions run must complete successfully before CI readiness is marked complete.
+- [x] GitHub Actions run [#20](https://github.com/nachiketdeore011/Kisan/actions/runs/50620837392) passed on commit `0e64b24234eacbc62d5221fbf5a83936aff7ba86`.
 - [x] Windows frozen install passed outside OneDrive. The original OneDrive file-lock cause remains unverified; safe manual steps are in [local-setup.md](./local-setup.md).
 - [ ] Dependency audit is clean. Current online audit reports three moderate transitive `stream-json` advisories; remediation is documented in [security-review.md](../security/security-review.md).
 
@@ -32,7 +32,7 @@
 
 ## Release classification
 
-**LOCAL TESTING READY — conditional.** Local implementation checks pass, but CI for
-the remediation commit is pending, the online dependency audit has three moderate
-findings, and external/legal/provider and manual accessibility verification remain
-open. This checklist does not approve staging or production deployment.
+**LOCAL TESTING READY — conditional.** Local checks and the remediation CI run pass,
+but the online dependency audit has three moderate findings, and external/legal/
+provider and manual accessibility verification remain open. This checklist does
+not approve staging or production deployment.

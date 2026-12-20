@@ -6,7 +6,9 @@
 
 **Current classification:** **LOCAL TESTING READY — conditional**
 
-**CI for the remediation commit:** Pending; do not treat run #19 as a pass.
+**Latest successful CI run:** [#20](https://github.com/nachiketdeore011/Kisan/actions/runs/50620837392)
+
+**CI commit:** `0e64b24234eacbc62d5221fbf5a83936aff7ba86`
 
 ## Executive summary
 
@@ -17,8 +19,8 @@ because axe reported the product sort `<select>` on `/products` had no
 accessible name (`select-name`). The dropdown now has an explicit label. Local
 verification also found and fixed additional unnamed controls, low-contrast
 unauthenticated error text and a borderline inventory empty-state contrast.
-The expanded local browser suite passes; the remediation commit still requires
-a real successful GitHub Actions run.
+The expanded local browser suite passed, and GitHub Actions run #20 completed
+successfully on the remediation commit.
 
 The current online dependency audit is not clean: three moderate transitive
 `stream-json` advisories remain. External provider, legal, tax and company data
@@ -45,7 +47,8 @@ remain unverified. No production deployment is approved.
 | `pnpm audit --audit-level=high`             | Yes                      | Exit 0; still printed all three moderate findings.                                                                 | Threshold is not a clean audit or suppression of findings.                 |
 | Docker services                             | Yes                      | PostgreSQL, Redis and MinIO reported healthy; API readiness returned HTTP 200; three private buckets were present. | Local containers only.                                                     |
 | Backup/restore                              | Prior isolated rehearsal | Prior report records restore into a separate database and table counts.                                            | Not repeated for this verification.                                        |
-| GitHub Actions run #19                      | Yes                      | Failed at Playwright E2E.                                                                                          | Remediation commit's run is pending.                                       |
+| GitHub Actions run #19                      | Yes                      | Failed at Playwright E2E.                                                                                          | Fixed in `0e64b24`; see successful run #20.                                |
+| GitHub Actions run #20                      | Yes                      | Successful on commit `0e64b24234eacbc62d5221fbf5a83936aff7ba86`; all workflow steps passed.                        | Three moderate dependency findings remain documented.                      |
 
 The automated report is saved at
 [accessibility-results.json](./accessibility-results.json); CI uploads generated
@@ -64,8 +67,10 @@ route reports and Playwright artifacts under `apps/web/test-results/`.
   the inventory empty state.
 - CI ordering: full build and the modest load test now run before Playwright.
   Run #19 stopped at Playwright, so its later build/load steps were skipped.
-- The new workflow run must be checked after push; no CI success is claimed
-  until GitHub reports the remediation commit successful.
+- Successful remediation run: [GitHub Actions #20](https://github.com/nachiketdeore011/Kisan/actions/runs/50620837392),
+  commit `0e64b24234eacbc62d5221fbf5a83936aff7ba86`. GitHub reports the `verify`
+  job and all steps successful, including API E2E, audit threshold, build,
+  controlled load test, Playwright and artifact upload.
 
 ## Changed files
 
@@ -116,8 +121,7 @@ original OneDrive checkout was not identified. Safe manual steps are in
 
 ## Release decision
 
-**LOCAL TESTING READY — conditional.** Local unit, build, API E2E, browser,
-accessibility and modest load checks passed. GitHub Actions for the remediation
-commit is still pending, three moderate dependency advisories remain, and
-external/legal/provider and manual accessibility checks are outstanding.
-Staging and production approval are not supported by this evidence.
+**LOCAL TESTING READY — conditional.** Local checks and GitHub Actions run #20
+passed. Three moderate dependency advisories remain, and external/legal/provider
+and manual accessibility checks are outstanding. Staging and production
+approval are not supported by this evidence.

@@ -67,8 +67,11 @@ when MinIO publishes a compatible dependency update.
 GitHub Actions run [#19](https://github.com/nachiketdeore011/Kisan/actions/runs/50615289508)
 failed only at **Playwright E2E tests**: axe found the unnamed product sorting
 select (`select-name`) on `/products`. The sorting control now has an associated
-label, and the expanded local Playwright suite passes. CI for the remediation
-commit is pending; this report must be updated after that run completes.
+label, and the expanded local Playwright suite passes. The remediation commit
+`0e64b24234eacbc62d5221fbf5a83936aff7ba86` passed all steps in
+[GitHub Actions run #20](https://github.com/nachiketdeore011/Kisan/actions/runs/50620837392),
+including API E2E, the audit threshold, build, controlled load test, Playwright
+and artifact upload.
 
 No live payment transaction, webhook, email, SMS or WhatsApp delivery was
 performed. Company/legal details, CA-approved GST/HSN configuration, final
