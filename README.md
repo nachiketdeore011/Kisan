@@ -26,17 +26,30 @@ See [docs/project-structure.md](./docs/project-structure.md) for full details on
    pnpm install --frozen-lockfile
    ```
 
-2. **Create local `.env` files (never commit real `.env` files or secrets):**
+2. **Create local `.env` files (never commit real `.env` files or secrets).**
+   The API package has no separate environment template; copy the root template
+   to both locations so commands launched from `apps/api` load the same
+   development configuration.
+
+   **PowerShell:**
+   ```powershell
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   if (-not (Test-Path apps/api/.env)) { Copy-Item .env.example apps/api/.env }
+   ```
+
+   **Bash/macOS/Linux:**
    ```bash
-   cp .env.example .env
-   cp apps/api/.env.example apps/api/.env
+   test -e .env || cp .env.example .env
+   test -e apps/api/.env || cp .env.example apps/api/.env
    ```
 
 3. **Generate a secure `AUTH_TOKEN_SECRET` (minimum 32 characters):**
    ```bash
    node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
    ```
-   Paste the generated value into `AUTH_TOKEN_SECRET=...` inside `apps/api/.env` (and `.env` if needed).
+   Paste the generated value into `AUTH_TOKEN_SECRET=...` inside both `.env`
+   and `apps/api/.env`. The API package loads its own `.env` when run from its
+   workspace directory.
 
 4. **Validate Node.js version & environment configuration (never prints secret values):**
    ```bash
@@ -104,13 +117,28 @@ See [docs/architecture/phase-2-auth-and-notifications.md](./docs/architecture/ph
 
 ## Running Locally
 
+For a standard development session, start the API, worker, and web application
+together with `pnpm dev` after infrastructure and database setup. The root
+command starts each workspace's existing development script in parallel.
+
 | Command | Description |
 | --- | --- |
+| `pnpm dev` | Start the API, worker, and storefront together |
 | `pnpm dev:api` | Start NestJS API (`http://localhost:4000/api/v1`) |
 | `pnpm dev:web` | Start Next.js storefront (`http://localhost:3000`) |
 | `pnpm dev:worker` | Auto-builds missing `@kisan/api` / worker artifacts, then runs `tsc --watch` + `node --watch` |
 | `pnpm --filter @kisan/worker start:prod` | Start compiled production worker daemon |
 | `pnpm db:health` | Check API readiness endpoint (`/api/v1/health/readiness`) |
+
+Local service ports are PostgreSQL `5432`, Redis `6379`, MinIO API `9000`,
+MinIO console `9001`, API `4000`, and storefront `3000`. To stop application
+processes, press `Ctrl+C` in the terminal running `pnpm dev`; stop only local
+infrastructure with `pnpm infra:down`. This stops containers without deleting
+their persistent Docker volumes.
+
+No default company, product, customer, or business records are seeded. Use
+verified company/product information for local development; automated tests
+create clearly synthetic fixtures in isolated test databases.
 
 ## Testing & Playwright E2E
 

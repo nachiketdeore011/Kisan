@@ -85,6 +85,7 @@ stateDiagram-v2
 - Run payment & PostgreSQL integration tests (requires running `kisan-postgres`): `pnpm --filter @kisan/api test:e2e`
 - The PostgreSQL lifecycle E2E test covers concurrent same-key replay, sequential replay, conflicting key reuse, concurrent different-key requests for one order, one initial status-history entry, and rollback of a failed payment initialization transaction.
 - See [payment-gateway-architecture.md](./payment-gateway-architecture.md) for Task 10.3's provider-independent `PaymentGateway` interface, `PaymentGatewayRegistry`, normalized responses, and `MockPaymentGatewayProvider` rules.
-- **Known Limitations Before Real Gateway Integration (Task 10.4+):**
-  - No live Razorpay/Cashfree SDK calls or webhook signature verification endpoints exist yet (`MOCK` is registered only in `development` and `test` and rejected at startup in `production`).
+- **External provider verification blockers:**
+  - Razorpay and Cashfree REST gateway adapters and provider-native signed webhook adapters are implemented and registered. Their sandbox requests, signed webhook delivery, and end-to-end refund behavior remain unverified until real sandbox credentials and webhook secrets are supplied.
+  - `MOCK` is registered only in `development` and `test` and rejected in `production`; mock tests do not establish real provider readiness.
   - `ActorContextGuard` uses `HmacActorTokenVerifier` (`AUTH_TOKEN_SECRET`) as the interim token verification port until AWS Cognito JWT verification is integrated.

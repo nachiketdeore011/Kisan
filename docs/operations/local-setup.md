@@ -1,12 +1,50 @@
 # Local Setup
 
-1. Copy `.env.example` to `.env` and configure `apps/api/.env` if needed.
-2. Run `pnpm env:check`.
-3. Start infrastructure with `pnpm infra:up`.
-4. Run `pnpm db:generate`, `pnpm db:validate`, and `pnpm db:migrate:deploy`.
-5. Start the API with `pnpm dev:api`.
-6. Start the worker with `pnpm dev:worker`.
-7. Start the storefront with `pnpm dev:web`.
+## First-time setup (PowerShell)
+
+From the repository root:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path apps/api/.env)) { Copy-Item .env.example apps/api/.env }
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+Set the generated value as `AUTH_TOKEN_SECRET` in both `.env` files, then run:
+
+```powershell
+pnpm env:check
+pnpm install --frozen-lockfile
+pnpm infra:up
+pnpm db:generate
+pnpm db:validate
+pnpm db:migrate:deploy
+pnpm build
+```
+
+No development seed script or default business/product records are provided.
+Use verified company data for actual catalogue entries; automated tests use
+synthetic fixtures in isolated databases.
+
+## Normal development
+
+Start all app processes in one terminal:
+
+```powershell
+pnpm dev
+```
+
+Or run separately with `pnpm dev:api`, `pnpm dev:worker`, and `pnpm dev:web`.
+The storefront is at `http://localhost:3000`, API at
+`http://localhost:4000/api/v1`, PostgreSQL at `localhost:5432`, Redis at
+`localhost:6379`, MinIO API at `http://localhost:9000`, and MinIO console at
+`http://localhost:9001`. API readiness is
+`http://localhost:4000/api/v1/health/readiness`.
+
+Bootstrap the first admin only after migrations and build, using the
+environment-variable instructions in the repository README. Stop app processes
+with `Ctrl+C`; stop infrastructure with `pnpm infra:down`. This preserves
+Docker volumes. Do not use `docker compose down -v` for routine shutdown.
 
 ## Windows and OneDrive installation
 
@@ -15,6 +53,16 @@ The frozen install succeeded from the non-OneDrive clone at `C:\dev\Kisan` on
 reproduced here, so the exact process or handle that caused it remains
 unverified. Do not treat the non-OneDrive install as proof that the OneDrive
 checkout is repaired.
+
+During the 2026-12-20 verification, frozen installation in the OneDrive
+checkout failed with Windows `os error 32` while importing files beneath
+`node_modules/.pnpm/next@16.5.2...`. The blocked targets were Next.js route
+helpers and a build polyfill declaration. A process listing found no active
+`pnpm` process or project Node process, while VS Code and OneDrive were running.
+Windows `openfiles` could not enumerate local handles because its system-wide
+object-list feature was disabled, so the exact owner of the file lock could
+not be proven. The same lockfile installed successfully in `C:\dev\Kisan`;
+the lockfile itself was unchanged.
 
 If `pnpm install --frozen-lockfile` reports `os error 32` under
 `node_modules/.pnpm`, first close VS Code windows that have the checkout open

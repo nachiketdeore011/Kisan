@@ -108,7 +108,7 @@ export default function OrdersPage() {
           </div>
         ))}
         {orders.length === 0 && !error && (
-          <p className="text-sm text-stone-500">No orders placed yet.</p>
+          <p className="text-sm text-stone-600">No orders placed yet.</p>
         )}
       </div>
     </div>

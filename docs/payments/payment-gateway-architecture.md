@@ -70,7 +70,10 @@ pnpm --filter @kisan/api test
 pnpm --filter @kisan/api test:e2e
 ```
 
-## Future Integration Requirements (Task 10.4+)
+## Real-provider testing status
 
-- See [payment-webhooks.md](./payment-webhooks.md) for Task 11's verified webhook intake, BullMQ async reconciliation, durable recovery, and `MockPaymentWebhookAdapter` implementation.
-- Implement `RazorpayPaymentGatewayProvider` / `CashfreePaymentGatewayProvider` (alongside their native webhook adapters) and register them via `PAYMENT_GATEWAY_PROVIDERS` and `PAYMENT_WEBHOOK_ADAPTERS` in `PaymentModule`.
+- `RazorpayPaymentGatewayProvider` and `CashfreePaymentGatewayProvider` are implemented and registered with their provider-native signed webhook adapters in `PaymentModule`.
+- Provider HTTP calls, webhook HMAC verification, replay-window validation, event normalization, durable intake, and queued reconciliation are implemented in code.
+- No provider sandbox transaction or real signed webhook has been verified because provider accounts, credentials, and webhook secrets have not been supplied.
+- Mock gateway and webhook adapters are available only in development/test and are not proof of real-provider readiness.
+- See [payment-webhooks.md](./payment-webhooks.md) for webhook contracts, asynchronous reconciliation, and recovery behavior.

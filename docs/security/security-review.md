@@ -38,15 +38,26 @@ Local Playwright/axe-core 4.14.1 checks passed on 34 routes with zero automated
 WCAG 2 A/AA, 2.1 A/AA and 2.2 AA-tagged violations. Admin and authenticated
 portal routes were scanned without credentials in their unauthenticated state;
 authenticated admin workflows and manual assistive-technology testing remain
-unverified. Automated results are not a WCAG conformance claim.
+unverified. Five additional Playwright workflow tests use mocked API responses
+for customer OTP/address management, checkout/cart, admin login/dashboard, and
+B2B application flows; they do not prove authenticated live-API browser
+integration. Automated results are not a WCAG conformance claim.
 
-GitHub Actions run
-[#19](https://github.com/nachiketdeore011/Kisan/actions/runs/50615289508)
-failed at Playwright E2E because the product sorting select on `/products`
-had no accessible name. The select now has an associated label, and the
-expanded local browser suite passes. Remediation commit
-`0e64b24234eacbc62d5221fbf5a83936aff7ba86` passed all steps in
+The original Playwright CI failure was an axe `select-name` violation on the
+product sorting select on `/products`; it now has an associated label.
+Remediation passed in
 [run #20](https://github.com/nachiketdeore011/Kisan/actions/runs/50620837392).
+The latest verified CI run before the current local workflow-test and
+documentation changes is
+[#21](https://github.com/nachiketdeore011/Kisan/actions/runs/50621485133) on
+commit `91630a0ce0807858f23834c07cdd5c68ac0b067d`. The 59-test local browser
+suite includes five new tests that have not yet been verified in CI.
+
+The Windows OneDrive frozen-install failure was `os error 32` on files under
+`node_modules/.pnpm`. No project pnpm/Node process was found; VS Code and
+OneDrive were running, but Windows handle enumeration was unavailable. The
+exact lock owner remains unknown. A clean frozen install passed in
+`C:\dev\Kisan`; this does not prove that the OneDrive checkout is repaired.
 
 ## External blockers
 

@@ -79,5 +79,6 @@ pnpm --filter @kisan/api test:e2e
 
 ## Production Prerequisites Before Enabling Real Gateways
 
-- Implement provider-native adapters for Razorpay/Cashfree using their official webhook signature headers, documented algorithms, and live webhook signing secrets in secure secret management.
+- Supply Razorpay or Cashfree sandbox credentials and webhook secrets; configure the matching provider without exposing secrets in source control.
+- Deliver provider-signed sandbox webhooks and verify signatures, event mapping, amount/currency matching, deduplication, retries, and final order/payment state transitions.
 - Keep `NODE_ENV=production` and configure real `PAYMENT_PROVIDER` (`RAZORPAY` or `CASHFREE`) and `REDIS_URL` with TLS/auth where appropriate; `MockPaymentWebhookAdapter` is never registered in production.
