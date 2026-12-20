@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
 import axe from 'axe-core';
+import { mkdir, writeFile } from 'node:fs/promises';
 
 const ROUTES = ['/', '/products', '/search', '/cart', '/checkout', '/account', '/admin'];
 
 test('core routes have no detectable automated accessibility violations', async ({ page }) => {
+  const report: Array<{ route: string; violations: unknown[] }> = [];
   for (const route of ROUTES) {
     await page.goto(route);
     await page.addScriptTag({ content: axe.source });
@@ -14,8 +16,15 @@ test('core routes have no detectable automated accessibility violations', async 
       });
     });
 
+    report.push({ route, violations: results.violations });
     expect(results.violations, `Accessibility violations on ${route}`).toEqual([]);
   }
+  await mkdir('test-results', { recursive: true });
+  await writeFile(
+    'test-results/axe-results.json',
+    JSON.stringify(report, null, 2),
+    'utf8',
+  );
 });
 
 test('homepage has no horizontal overflow across responsive viewports', async ({ page }) => {

@@ -15,7 +15,7 @@
 - [ ] Worker unit tests pass with Redis available.
 - [ ] Playwright Chromium E2E suite passes.
 - [ ] Automated axe accessibility scan passes; manual WCAG review remains required.
-- [ ] Windows frozen install passes outside OneDrive or the manual procedure is documented.
+- [ ] Windows frozen install passes outside OneDrive or the manual procedure is documented. Manual procedure is documented; this environment could not complete it due file-sharing contention.
 
 ## External release blockers
 

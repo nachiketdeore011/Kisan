@@ -17,6 +17,6 @@
 - Medium: Public legal pages and final business contact information remain placeholders.
 - Medium: Real GitHub Actions execution for the gap-closure workflow is required after the final commit.
 - Low: Browser E2E and automated axe results require a working local Playwright installation.
-- Resolved: The latest online `pnpm audit` reports no known vulnerabilities. Earlier offline findings were superseded by compatible dependency resolution and the latest online result.
+- Current online audit: 3 moderate findings remain in the transitive `apps__api>minio>stream-json` path. A patched 3.7/MinIO compatibility override was rejected because it changes the CommonJS/ESM parser contract; no blind major suppression is used.
 
 No secret values are recorded in this document.
