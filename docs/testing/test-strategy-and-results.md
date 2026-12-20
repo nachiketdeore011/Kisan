@@ -8,6 +8,7 @@
 - A repository load script provides a modest local latency and error-rate baseline.
 - Playwright coverage includes public homepage and portal routes plus a responsive/axe accessibility test.
 - Playwright local result: 19 tests passed, including axe WCAG A/AA tag checks and 375px/768px/1440px overflow checks.
+- Saved axe report: [accessibility-results.json](./accessibility-results.json). Automated violations: 0 on `/`, `/products`, `/search`, `/cart`, `/checkout`, `/account`, and `/admin`. Manual WCAG review remains required.
 - API E2E local result: 18 suites and 60 tests passed on a fresh isolated PostgreSQL database.
 - Load local result: 5,061 requests in 10 seconds at 5 concurrent users, 506.1 RPS, median 8.92 ms, p95 15.55 ms, p99 26.75 ms, 0% errors.
 

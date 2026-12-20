@@ -35,19 +35,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      minio:
-        image: cgr.dev/chainguard/minio:latest
-        ports:
-          - 9000:9000
-          - 9001:9001
-        env:
-          MINIO_ROOT_USER: kisan_ci
-          MINIO_ROOT_PASSWORD: kisan_ci_password
-        options: >-
-          --health-cmd "mc alias set local http://127.0.0.1:9000 kisan_ci kisan_ci_password >/dev/null 2>&1 && mc ready local"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -62,6 +49,22 @@ jobs:
         with:
           node-version: 24.11.0
           cache: pnpm
+
+      - name: Start isolated MinIO
+        run: |
+          docker rm -f kisan-ci-minio >/dev/null 2>&1 || true
+          docker run -d --name kisan-ci-minio \
+            -p 127.0.0.1:9000:9000 \
+            -p 127.0.0.1:9001:9001 \
+            -e MINIO_ROOT_USER=kisan_ci \
+            -e MINIO_ROOT_PASSWORD=kisan_ci_password \
+            cgr.dev/chainguard/minio:latest server /data --console-address :9001
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs kisan-ci-minio
+          exit 1
 
       - name: Install frozen dependencies
         run: pnpm install --frozen-lockfile
@@ -109,10 +112,44 @@ jobs:
           WHATSAPP_PROVIDER: MOCK
           AUTH_TOKEN_SECRET: ci-test-secret-minimum-32-characters-long
           AUTH_EXPOSE_DEV_OTP: true
+          MINIO_ENDPOINT: 127.0.0.1
+          MINIO_PORT: 9000
+          MINIO_USE_SSL: false
+          MINIO_ACCESS_KEY: kisan_ci
+          MINIO_SECRET_KEY: kisan_ci_password
+          MINIO_INVOICES_BUCKET: kisan-invoices-private
+          MINIO_SUPPORT_BUCKET: kisan-support-private
         run: pnpm test:e2e:api
 
       - name: Dependency audit
         run: pnpm audit --audit-level=high
+
+      - name: Start API for browser tests
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://kisan:kisan_ci_password@127.0.0.1:5432/kisan_ci?schema=public
+          REDIS_URL: redis://127.0.0.1:6379
+          CORS_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
+          PAYMENT_PROVIDER: MOCK
+          EMAIL_PROVIDER: MOCK
+          SMS_PROVIDER: MOCK
+          WHATSAPP_PROVIDER: MOCK
+          AUTH_TOKEN_SECRET: ci-test-secret-minimum-32-characters-long
+          AUTH_EXPOSE_DEV_OTP: true
+          MINIO_ENDPOINT: 127.0.0.1
+          MINIO_PORT: 9000
+          MINIO_USE_SSL: false
+          MINIO_ACCESS_KEY: kisan_ci
+          MINIO_SECRET_KEY: kisan_ci_password
+        run: |
+          pnpm --filter @kisan/api start:prod >/tmp/kisan-browser-api.log 2>&1 &
+          echo $! >/tmp/kisan-api.pid
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:4000/api/v1/health/readiness >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/kisan-browser-api.log
+          exit 1
 
       - name: Install Playwright Chromium
         run: pnpm --filter @kisan/web test:e2e:install
@@ -133,26 +170,8 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Start API for controlled load test
-        env:
-          NODE_ENV: test
-          DATABASE_URL: postgresql://kisan:kisan_ci_password@127.0.0.1:5432/kisan_ci?schema=public
-          REDIS_URL: redis://127.0.0.1:6379
-          PAYMENT_PROVIDER: MOCK
-          EMAIL_PROVIDER: MOCK
-          SMS_PROVIDER: MOCK
-          WHATSAPP_PROVIDER: MOCK
-          AUTH_TOKEN_SECRET: ci-test-secret-minimum-32-characters-long
-          AUTH_EXPOSE_DEV_OTP: true
-        run: |
-          pnpm --filter @kisan/api start:prod >/tmp/kisan-api.log 2>&1 &
-          echo $! >/tmp/kisan-api.pid
-          for i in {1..30}; do
-            if curl -fsS http://127.0.0.1:4000/api/v1/health/readiness >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/kisan-api.log
-          exit 1
+      - name: Verify API for controlled load test
+        run: curl -fsS http://127.0.0.1:4000/api/v1/health/readiness >/dev/null
 
       - name: Controlled load test
         env:
