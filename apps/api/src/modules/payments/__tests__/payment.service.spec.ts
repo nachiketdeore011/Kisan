@@ -50,6 +50,7 @@ describe('PaymentService (unit)', () => {
   it('rejects nonexistent order with ORDER_NOT_FOUND', async () => {
     const repo = {
       runInTransaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) => cb({})),
+      lockOrderRowForPayment: jest.fn().mockResolvedValue(undefined),
       findOrderForPayment: jest.fn().mockResolvedValue(null),
     } as unknown as PaymentRepository;
 
@@ -73,6 +74,7 @@ describe('PaymentService (unit)', () => {
   it('rejects cancelled order with ORDER_NOT_ELIGIBLE_FOR_PAYMENT', async () => {
     const repo = {
       runInTransaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) => cb({})),
+      lockOrderRowForPayment: jest.fn().mockResolvedValue(undefined),
       findOrderForPayment: jest.fn().mockResolvedValue({
         id: 'order-1',
         orderNumber: 'ORD-1',
@@ -170,6 +172,7 @@ describe('PaymentService (unit)', () => {
 
     const repo = {
       runInTransaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) => cb(txMock)),
+      lockOrderRowForPayment: jest.fn().mockResolvedValue(undefined),
       findOrderForPayment: jest.fn().mockResolvedValue({
         id: 'order-1',
         orderNumber: 'ORD-1',

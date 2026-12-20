@@ -87,6 +87,8 @@ export class PaymentService {
 
     try {
       const result = await this.repository.runInTransaction(async (tx) => {
+        await this.repository.lockOrderRowForPayment(dto.orderId, tx);
+
         const order = await this.repository.findOrderForPayment(dto.orderId, tx);
         if (!order) {
           throw new AppException(

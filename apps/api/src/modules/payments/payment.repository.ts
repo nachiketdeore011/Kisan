@@ -83,6 +83,10 @@ export class PaymentRepository {
     });
   }
 
+  async lockOrderRowForPayment(orderId: string, tx: Prisma.TransactionClient): Promise<void> {
+    await tx.$queryRaw`SELECT "id" FROM "customer_orders" WHERE "id" = ${orderId}::uuid FOR UPDATE`;
+  }
+
   findPaymentWithDetailsById(
     paymentId: string,
     client: Prisma.TransactionClient | PrismaService = this.prisma,

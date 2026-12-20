@@ -60,7 +60,7 @@ stateDiagram-v2
 - `PaymentService.initiatePayment` runs inside a PostgreSQL transaction (`PrismaService.$transaction`) and enforces uniqueness via `payments.idempotency_key` (`UNIQUE`) and partial unique index `uq_payments_single_inflight_or_captured_per_order`.
 - **Same key + same order/provider/method + matching owner:** Returns `200 OK` with the existing `Payment` record without creating duplicates.
 - **Same key + different order/provider/method/owner:** Returns `409 Conflict` (`IDEMPOTENCY_KEY_CONFLICT`).
-- **Concurrent requests:** If two simultaneous requests race on the same `Idempotency-Key`, the second catches Prisma `P2002` and safely replays the winning row; if two simultaneous requests use different keys on the same order, PostgreSQL rejects the second with `409 Conflict` (`ACTIVE_PAYMENT_ALREADY_EXISTS`).
+- **Concurrent requests:** Payment initiation first locks its `customer_orders` row with PostgreSQL `SELECT ... FOR UPDATE`, then re-reads and validates the order before checking the idempotency key and active payments. This serializes creation attempts for one order: a concurrent same-key request replays the committed payment, while a different-key request receives `409 Conflict` (`ACTIVE_PAYMENT_ALREADY_EXISTS`). The unique idempotency constraint and `P2002` recovery remain as safeguards, including when a key is concurrently used for different orders.
 
 ### API Endpoints (`/api/v1/payments`)
 
@@ -83,6 +83,7 @@ stateDiagram-v2
 
 - Run payment unit tests: `pnpm --filter @kisan/api test`
 - Run payment & PostgreSQL integration tests (requires running `kisan-postgres`): `pnpm --filter @kisan/api test:e2e`
+- The PostgreSQL lifecycle E2E test covers concurrent same-key replay, sequential replay, conflicting key reuse, concurrent different-key requests for one order, one initial status-history entry, and rollback of a failed payment initialization transaction.
 - See [payment-gateway-architecture.md](./payment-gateway-architecture.md) for Task 10.3's provider-independent `PaymentGateway` interface, `PaymentGatewayRegistry`, normalized responses, and `MockPaymentGatewayProvider` rules.
 - **Known Limitations Before Real Gateway Integration (Task 10.4+):**
   - No live Razorpay/Cashfree SDK calls or webhook signature verification endpoints exist yet (`MOCK` is registered only in `development` and `test` and rejected at startup in `production`).

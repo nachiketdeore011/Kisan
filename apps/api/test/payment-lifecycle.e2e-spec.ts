@@ -333,6 +333,11 @@ describe('Task 10.2 Payment Idempotency & Lifecycle Services (e2e + PostgreSQL)'
     expect(res1.body.status).toBe(PaymentStatus.CREATED);
     expect(res1.body.safeMetadata).toBeUndefined();
     expect(res1.body.gatewayPaymentRef).toBeUndefined();
+    expect(
+      await prisma.paymentStatusHistory.count({
+        where: { paymentId: res1.body.id as string },
+      }),
+    ).toBe(1);
 
     // Sequential replay returns 200 with same payment ID
     const replayRes = await request(app.getHttpServer())
@@ -374,6 +379,11 @@ describe('Task 10.2 Payment Idempotency & Lifecycle Services (e2e + PostgreSQL)'
 
     const dbPayments = await prisma.payment.findMany({ where: { orderId: customerAOrderId } });
     expect(dbPayments).toHaveLength(1);
+    expect(
+      await prisma.paymentStatusHistory.count({
+        where: { paymentId: res1.body.id as string },
+      }),
+    ).toBe(1);
   });
 
   it('enforces concurrent different-key race protection on second order, attempt lifecycle, and RBAC', async () => {
@@ -398,6 +408,10 @@ describe('Task 10.2 Payment Idempotency & Lifecycle Services (e2e + PostgreSQL)'
 
     const winnerBody = r1.status === 201 ? r1.body : r2.body;
     const paymentId = winnerBody.id as string;
+    expect(
+      await prisma.payment.findMany({ where: { orderId: customerASecondOrderId } }),
+    ).toHaveLength(1);
+    expect(await prisma.paymentStatusHistory.count({ where: { paymentId } })).toBe(1);
 
     // Create first attempt -> transitions payment CREATED -> PENDING
     const attempt1 = await request(app.getHttpServer())
@@ -511,6 +525,42 @@ describe('Task 10.2 Payment Idempotency & Lifecycle Services (e2e + PostgreSQL)'
   });
 
   it('supports verified guest payment initiation and documents payment routes in Swagger', async () => {
+    let rolledBackPaymentId = '';
+    await expect(
+      prisma.$transaction(async (tx) => {
+        const payment = await tx.payment.create({
+          data: {
+            paymentReference: `PAY-ROLLBACK-${randomUUID()}`,
+            idempotencyKey: `rollback-${randomUUID()}`,
+            orderId: guestOrderId,
+            provider: PaymentProvider.MOCK,
+            paymentMethod: PaymentMethod.UPI,
+            status: PaymentStatus.CREATED,
+            currency: 'INR',
+            expectedAmountPaise: 64000,
+          },
+        });
+        rolledBackPaymentId = payment.id;
+        await tx.paymentStatusHistory.create({
+          data: {
+            paymentId: payment.id,
+            previousStatus: null,
+            newStatus: PaymentStatus.CREATED,
+            changeSource: PaymentStatusChangeSource.BACKEND,
+            reason: 'Payment initialization rolled back by test',
+          },
+        });
+        throw new Error('Simulated payment initialization failure');
+      }),
+    ).rejects.toThrow('Simulated payment initialization failure');
+
+    expect(
+      await prisma.payment.findUnique({ where: { id: rolledBackPaymentId } }),
+    ).toBeNull();
+    expect(
+      await prisma.paymentStatusHistory.count({ where: { paymentId: rolledBackPaymentId } }),
+    ).toBe(0);
+
     const guestPayRes = await request(app.getHttpServer())
       .post('/api/v1/payments')
       .set('x-guest-order-token', guestToken)
