@@ -1,0 +1,9 @@
+[
+  { "route": "/", "violations": [] },
+  { "route": "/products", "violations": [] },
+  { "route": "/search", "violations": [] },
+  { "route": "/cart", "violations": [] },
+  { "route": "/checkout", "violations": [] },
+  { "route": "/account", "violations": [] },
+  { "route": "/admin", "violations": [] }
+]
