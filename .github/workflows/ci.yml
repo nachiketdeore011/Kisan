@@ -112,6 +112,13 @@ jobs:
           WHATSAPP_PROVIDER: MOCK
           AUTH_TOKEN_SECRET: ci-test-secret-minimum-32-characters-long
           AUTH_EXPOSE_DEV_OTP: true
+          MINIO_ENDPOINT: 127.0.0.1
+          MINIO_PORT: 9000
+          MINIO_USE_SSL: false
+          MINIO_ACCESS_KEY: kisan_ci
+          MINIO_SECRET_KEY: kisan_ci_password
+          MINIO_INVOICES_BUCKET: kisan-invoices-private
+          MINIO_SUPPORT_BUCKET: kisan-support-private
         run: pnpm test:e2e:api
 
       - name: Dependency audit
