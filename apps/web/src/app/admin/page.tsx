@@ -29,7 +29,11 @@ export default function AdminOverviewPage() {
 
   const loadSummary = useCallback(async () => {
     try {
-      const data = await commerceRequest<OverviewSummary>('/api/v1/admin/overview/summary', {}, { scope: 'admin' });
+      const data = await commerceRequest<OverviewSummary>(
+        '/api/v1/admin/overview/summary',
+        {},
+        { scope: 'admin' },
+      );
       setSummary(data);
       setError(null);
     } catch {
@@ -78,16 +82,26 @@ export default function AdminOverviewPage() {
             Sign in with your authorized staff credentials to load your permission-scoped console.
           </p>
         </div>
-        {error && <div className="rounded-md bg-error-surface px-4 py-3 text-sm text-error">{error}</div>}
+        {error && (
+          <div className="rounded-md bg-error-surface px-4 py-3 text-sm text-error">{error}</div>
+        )}
         <form onSubmit={(e) => void handleStaffLogin(e)} className="space-y-4">
+          <label htmlFor="employee-reference" className="sr-only">
+            Employee reference
+          </label>
           <input
+            id="employee-reference"
             required
             value={employeeRef}
             onChange={(e) => setEmployeeRef(e.target.value)}
             placeholder="Employee Reference (e.g. EMP-001)"
             className="w-full rounded-md border border-border-strong bg-background px-3 py-2.5 text-sm"
           />
+          <label htmlFor="staff-password" className="sr-only">
+            Password
+          </label>
           <input
+            id="staff-password"
             required
             type="password"
             value={password}
@@ -109,8 +123,16 @@ export default function AdminOverviewPage() {
   const m = summary.metrics;
   const cards: Array<{ label: string; value: string; href: string }> = [];
   if (m.orders) {
-    cards.push({ label: 'Total Orders', value: String(m.orders.totalOrders), href: '/admin/orders' });
-    cards.push({ label: 'Pending Payment Orders', value: String(m.orders.pendingOrders), href: '/admin/orders' });
+    cards.push({
+      label: 'Total Orders',
+      value: String(m.orders.totalOrders),
+      href: '/admin/orders',
+    });
+    cards.push({
+      label: 'Pending Payment Orders',
+      value: String(m.orders.pendingOrders),
+      href: '/admin/orders',
+    });
     cards.push({
       label: 'Confirmed Sales',
       value: formatRupees(m.orders.confirmedSalesPaise),
@@ -157,9 +179,12 @@ export default function AdminOverviewPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-medium text-text-primary">Operations Overview</h1>
+          <h1 className="font-display text-3xl font-medium text-text-primary">
+            Operations Overview
+          </h1>
           <p className="mt-1 text-xs text-text-secondary">
-            Roles: {summary.roles.join(', ') || 'None'} · Updated {new Date(summary.generatedAt).toLocaleTimeString()}
+            Roles: {summary.roles.join(', ') || 'None'} · Updated{' '}
+            {new Date(summary.generatedAt).toLocaleTimeString()}
           </p>
         </div>
         <button

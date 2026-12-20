@@ -50,11 +50,7 @@ interface ReviewSummaryPayload {
   }>;
 }
 
-export default function ProductDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const router = useRouter();
   const [product, setProduct] = useState<ProductDetail | null>(null);
@@ -169,11 +165,15 @@ export default function ProductDetailPage({
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-text-secondary">
-        <Link href="/" className="hover:text-brand-primary">Home</Link>
+        <Link href="/" className="hover:text-brand-primary">
+          Home
+        </Link>
         <span>/</span>
-        <Link href="/products" className="hover:text-brand-primary">Shop</Link>
+        <Link href="/products" className="hover:text-brand-primary">
+          Shop
+        </Link>
         {product && (
           <>
             <span>/</span>
@@ -266,6 +266,7 @@ export default function ProductDetailPage({
                   <button
                     key={v.id}
                     type="button"
+                    aria-pressed={activeVariant?.id === v.id}
                     onClick={() => {
                       setSelectedVariantId(v.id);
                       setQuantity(v.minOrderQuantity || 1);
@@ -384,11 +385,16 @@ export default function ProductDetailPage({
 
             <div className="space-y-4">
               {reviews?.items.map((review) => (
-                <article key={review.id} className="rounded-lg border border-border bg-surface p-5 space-y-2">
+                <article
+                  key={review.id}
+                  className="rounded-lg border border-border bg-surface p-5 space-y-2"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-sm font-semibold text-text-primary">
                       {'★'.repeat(review.rating)}
-                      <span className="text-border-strong">{'★'.repeat(5 - review.rating)}</span>{' '}
+                      <span className="text-border-strong">
+                        {'★'.repeat(5 - review.rating)}
+                      </span>{' '}
                       <span className="ml-2 font-display text-base">{review.title}</span>
                     </div>
                     {review.isVerifiedPurchase && (
@@ -418,14 +424,23 @@ export default function ProductDetailPage({
                 Requires a completed or delivered order ID containing this product. Reviews enter
                 moderation before appearing publicly.
               </p>
+              <label htmlFor="review-order-id" className="sr-only">
+                Completed order ID
+              </label>
               <input
+                id="review-order-id"
                 required
                 value={orderIdInput}
                 onChange={(e) => setOrderIdInput(e.target.value)}
                 placeholder="Completed Order ID (UUID)"
                 className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
               />
+              <label htmlFor="review-rating" className="sr-only">
+                Rating
+              </label>
               <select
+                id="review-rating"
+                name="rating"
                 value={ratingInput}
                 onChange={(e) => setRatingInput(Number(e.target.value))}
                 className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
@@ -436,14 +451,22 @@ export default function ProductDetailPage({
                 <option value={2}>2 — Fair</option>
                 <option value={1}>1 — Poor</option>
               </select>
+              <label htmlFor="review-title" className="sr-only">
+                Review headline
+              </label>
               <input
+                id="review-title"
                 required
                 value={reviewTitle}
                 onChange={(e) => setReviewTitle(e.target.value)}
                 placeholder="Review headline"
                 className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
               />
+              <label htmlFor="review-body" className="sr-only">
+                Review details
+              </label>
               <textarea
+                id="review-body"
                 required
                 rows={3}
                 value={reviewBody}
@@ -463,6 +486,6 @@ export default function ProductDetailPage({
       )}
 
       <RecentlyViewedStrip />
-    </main>
+    </div>
   );
 }

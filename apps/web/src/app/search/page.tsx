@@ -25,7 +25,13 @@ function SearchContent() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const runSearch = useCallback(
-    async (opts: { q: string; category: string; packageSize: string; availability: string; sort: string }) => {
+    async (opts: {
+      q: string;
+      category: string;
+      packageSize: string;
+      availability: string;
+      sort: string;
+    }) => {
       setLoading(true);
       try {
         const params = new URLSearchParams();
@@ -79,11 +85,17 @@ function SearchContent() {
     setPackageSize('');
     setAvailability('all');
     setSort('relevance');
-    void runSearch({ q: '', category: '', packageSize: '', availability: 'all', sort: 'relevance' });
+    void runSearch({
+      q: '',
+      category: '',
+      packageSize: '',
+      availability: 'all',
+      sort: 'relevance',
+    });
   }
 
   return (
-    <main className="mx-auto max-w-7xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
       <header className="space-y-4 border-b border-border pb-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -113,13 +125,23 @@ function SearchContent() {
           }}
           className="flex flex-wrap gap-3"
         >
+          <label htmlFor="catalogue-search" className="sr-only">
+            Search catalogue
+          </label>
           <input
+            id="catalogue-search"
+            type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search by product, category, or SKU..."
             className="w-full max-w-md rounded-md border border-border-strong bg-surface px-4 py-2.5 text-sm"
           />
+          <label htmlFor="catalogue-sort" className="sr-only">
+            Sort search results
+          </label>
           <select
+            id="catalogue-sort"
+            name="sort"
             value={sort}
             onChange={(e) => {
               const next = e.target.value;
@@ -159,10 +181,15 @@ function SearchContent() {
           }`}
         >
           <div className="space-y-2">
-            <h2 className="text-xs font-semibold tracking-wider text-text-primary uppercase">
+            <label
+              htmlFor="search-category"
+              className="block text-xs font-semibold tracking-wider text-text-primary uppercase"
+            >
               Category
-            </h2>
+            </label>
             <select
+              id="search-category"
+              name="category"
               value={category}
               onChange={(e) => {
                 const next = e.target.value;
@@ -173,16 +200,23 @@ function SearchContent() {
             >
               <option value="">All Categories</option>
               {filters?.categories.map((c) => (
-                <option key={c.id} value={c.slug}>{c.name}</option>
+                <option key={c.id} value={c.slug}>
+                  {c.name}
+                </option>
               ))}
             </select>
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-xs font-semibold tracking-wider text-text-primary uppercase">
+            <label
+              htmlFor="search-package-size"
+              className="block text-xs font-semibold tracking-wider text-text-primary uppercase"
+            >
               Package Size
-            </h2>
+            </label>
             <select
+              id="search-package-size"
+              name="packageSize"
               value={packageSize}
               onChange={(e) => {
                 const next = e.target.value;
@@ -193,7 +227,9 @@ function SearchContent() {
             >
               <option value="">Any Size</option>
               {filters?.packageSizes.map((s) => (
-                <option key={s} value={s}>{s}</option>
+                <option key={s} value={s}>
+                  {s}
+                </option>
               ))}
             </select>
           </div>
@@ -221,7 +257,10 @@ function SearchContent() {
           {loading ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((k) => (
-                <div key={k} className="h-72 animate-pulse rounded-lg border border-border bg-surface-cream" />
+                <div
+                  key={k}
+                  className="h-72 animate-pulse rounded-lg border border-border bg-surface-cream"
+                />
               ))}
             </div>
           ) : results.length > 0 ? (
@@ -238,13 +277,19 @@ function SearchContent() {
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-7xl px-6 py-12 text-sm text-text-secondary">Loading search...</div>}>
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-6 py-12 text-sm text-text-secondary">
+          Loading search...
+        </div>
+      }
+    >
       <SearchContent />
     </Suspense>
   );

@@ -1,9 +1,53 @@
-[
-  { "route": "/", "violations": [] },
-  { "route": "/products", "violations": [] },
-  { "route": "/search", "violations": [] },
-  { "route": "/cart", "violations": [] },
-  { "route": "/checkout", "violations": [] },
-  { "route": "/account", "violations": [] },
-  { "route": "/admin", "violations": [] }
-]
+{
+  "runDate": "2026-12-20",
+  "tool": "axe-core 4.14.1",
+  "rulesets": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+  "resultSummary": {
+    "routesScanned": 34,
+    "violations": 0,
+    "responsiveRoutes": 13,
+    "responsiveViewports": [375, 768, 1440],
+    "horizontalOverflowFailures": 0
+  },
+  "limitations": [
+    "Automated axe results are not a WCAG conformance claim and do not replace manual review or assistive-technology testing.",
+    "Customer, B2B and admin routes were scanned in their unauthenticated state; no authentication checks were bypassed.",
+    "The product-detail route used an isolated mocked fixture and mocked catalogue/review responses."
+  ],
+  "routes": [
+    { "route": "/", "violations": [] },
+    { "route": "/products", "violations": [] },
+    { "route": "/products/accessibility-test-product", "violations": [] },
+    { "route": "/search", "violations": [] },
+    { "route": "/cart", "violations": [] },
+    { "route": "/checkout", "violations": [] },
+    { "route": "/account", "violations": [] },
+    { "route": "/orders", "violations": [] },
+    { "route": "/wishlist", "violations": [] },
+    { "route": "/contact", "violations": [] },
+    { "route": "/offers", "violations": [] },
+    { "route": "/business", "violations": [] },
+    { "route": "/business/register", "violations": [] },
+    { "route": "/business/profile", "violations": [] },
+    { "route": "/business/documents", "violations": [] },
+    { "route": "/business/catalogue", "violations": [] },
+    { "route": "/business/cart", "violations": [] },
+    { "route": "/business/checkout", "violations": [] },
+    { "route": "/business/orders", "violations": [] },
+    { "route": "/admin", "violations": [] },
+    { "route": "/admin/analytics", "violations": [] },
+    { "route": "/admin/catalogue", "violations": [] },
+    { "route": "/admin/inventory", "violations": [] },
+    { "route": "/admin/orders", "violations": [] },
+    { "route": "/admin/reviews", "violations": [] },
+    { "route": "/admin/forecasting", "violations": [] },
+    { "route": "/admin/localization", "violations": [] },
+    { "route": "/admin/business", "violations": [] },
+    { "route": "/admin/business/applications", "violations": [] },
+    { "route": "/admin/business/pricing", "violations": [] },
+    { "route": "/admin/business/accounts", "violations": [] },
+    { "route": "/admin/promotions", "violations": [] },
+    { "route": "/admin/promotions/coupons", "violations": [] },
+    { "route": "/admin/content", "violations": [] }
+  ]
+}

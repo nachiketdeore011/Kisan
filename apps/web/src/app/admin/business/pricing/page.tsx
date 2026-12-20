@@ -123,14 +123,22 @@ export default function AdminBusinessPricingPage() {
             <h2 className="font-display text-lg font-semibold text-text-primary">
               Create Wholesale Tier
             </h2>
+            <label htmlFor="pricing-tier-code" className="sr-only">
+              Tier code
+            </label>
             <input
+              id="pricing-tier-code"
               required
               placeholder="Tier Code (e.g. BULK_BUYER)"
               value={tierForm.tierCode}
               onChange={(e) => setTierForm({ ...tierForm, tierCode: e.target.value.toUpperCase() })}
               className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
             />
+            <label htmlFor="pricing-tier-name" className="sr-only">
+              Tier display name
+            </label>
             <input
+              id="pricing-tier-name"
               required
               placeholder="Tier Display Name"
               value={tierForm.tierName}
@@ -152,7 +160,12 @@ export default function AdminBusinessPricingPage() {
             <h2 className="font-display text-lg font-semibold text-text-primary">
               Propose Variant Quantity Slab
             </h2>
+            <label htmlFor="pricing-rule-tier" className="sr-only">
+              Pricing tier
+            </label>
             <select
+              id="pricing-rule-tier"
+              name="pricingTier"
               value={ruleForm.pricingTierId}
               onChange={(e) => setRuleForm({ ...ruleForm, pricingTierId: e.target.value })}
               className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
@@ -164,7 +177,11 @@ export default function AdminBusinessPricingPage() {
                 </option>
               ))}
             </select>
+            <label htmlFor="pricing-rule-variant" className="sr-only">
+              Product variant ID
+            </label>
             <input
+              id="pricing-rule-variant"
               required
               placeholder="ProductVariant UUID"
               value={ruleForm.productVariantId}
@@ -172,7 +189,11 @@ export default function AdminBusinessPricingPage() {
               className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
             />
             <div className="grid grid-cols-3 gap-2">
+              <label htmlFor="pricing-min-quantity" className="sr-only">
+                Minimum quantity
+              </label>
               <input
+                id="pricing-min-quantity"
                 type="number"
                 min={1}
                 value={ruleForm.minQuantity}
@@ -182,7 +203,11 @@ export default function AdminBusinessPricingPage() {
                 placeholder="Min Qty"
                 className="rounded-md border border-border-strong bg-surface px-2.5 py-2 text-sm"
               />
+              <label htmlFor="pricing-max-quantity" className="sr-only">
+                Maximum quantity
+              </label>
               <input
+                id="pricing-max-quantity"
                 type="number"
                 min={1}
                 value={ruleForm.maxQuantity}
@@ -192,7 +217,11 @@ export default function AdminBusinessPricingPage() {
                 placeholder="Max Qty"
                 className="rounded-md border border-border-strong bg-surface px-2.5 py-2 text-sm"
               />
+              <label htmlFor="pricing-unit-price" className="sr-only">
+                Unit price in paise
+              </label>
               <input
+                id="pricing-unit-price"
                 type="number"
                 min={1}
                 value={ruleForm.unitPricePaise}
@@ -203,7 +232,11 @@ export default function AdminBusinessPricingPage() {
                 className="rounded-md border border-border-strong bg-surface px-2.5 py-2 text-sm"
               />
             </div>
+            <label htmlFor="pricing-change-reason" className="sr-only">
+              Change reason
+            </label>
             <input
+              id="pricing-change-reason"
               required
               placeholder="Change reason"
               value={ruleForm.changeReason}

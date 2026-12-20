@@ -57,7 +57,7 @@ export function ApiErrorBanner({ error }: { error: unknown }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
         <span>{parsed.message}</span>
-        <span className="font-mono text-xs opacity-80">{parsed.code}</span>
+        <span className="font-mono text-xs">{parsed.code}</span>
       </div>
       {parsed.details.length > 0 && (
         <ul className="mt-2 list-disc pl-5 text-xs">

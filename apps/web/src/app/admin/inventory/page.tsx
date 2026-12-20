@@ -59,27 +59,46 @@ export default function AdminInventoryPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10 space-y-8">
+    <div className="mx-auto max-w-5xl px-6 py-10 space-y-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-stone-900">Admin Inventory &amp; Alerts</h1>
-        <button onClick={() => void evaluateAlerts()} className="rounded-md bg-stone-900 px-4 py-2 text-sm text-white">
+        <button
+          onClick={() => void evaluateAlerts()}
+          className="rounded-md bg-stone-900 px-4 py-2 text-sm text-white"
+        >
           Evaluate Alerts
         </button>
       </div>
 
-      {message && <div className="rounded-md bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">{message}</div>}
-      {error && <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {message && (
+        <div className="rounded-md bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">
+          {message}
+        </div>
+      )}
+      {error && (
+        <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+          {error}
+        </div>
+      )}
 
       <section className="space-y-3">
         <h2 className="text-lg font-medium text-stone-900">Active Alerts ({alerts.length})</h2>
         <div className="space-y-2">
           {alerts.map((a) => (
-            <div key={a.id} className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm flex justify-between">
-              <span><strong>[{a.severity}] {a.alertType}</strong> — {a.message}</span>
+            <div
+              key={a.id}
+              className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm flex justify-between"
+            >
+              <span>
+                <strong>
+                  [{a.severity}] {a.alertType}
+                </strong>{' '}
+                — {a.message}
+              </span>
               <span className="text-xs text-stone-600">{a.alertStatus}</span>
             </div>
           ))}
-          {alerts.length === 0 && <p className="text-sm text-stone-500">No inventory alerts.</p>}
+          {alerts.length === 0 && <p className="text-sm text-stone-600">No inventory alerts.</p>}
         </div>
       </section>
 
@@ -102,19 +121,27 @@ export default function AdminInventoryPage() {
                 <tr key={b.id}>
                   <td className="px-4 py-3 font-medium">{b.productVariant.sku}</td>
                   <td className="px-4 py-3">{b.warehouse.name}</td>
-                  <td className="px-4 py-3 text-xs">{b.inventoryBatch.batchNumber} ({b.inventoryBatch.batchStatus})</td>
+                  <td className="px-4 py-3 text-xs">
+                    {b.inventoryBatch.batchNumber} ({b.inventoryBatch.batchStatus})
+                  </td>
                   <td className="px-4 py-3">{b.onHandQuantity}</td>
                   <td className="px-4 py-3">{b.reservedQuantity}</td>
-                  <td className="px-4 py-3 font-semibold">{Math.max(0, b.onHandQuantity - b.reservedQuantity)}</td>
+                  <td className="px-4 py-3 font-semibold">
+                    {Math.max(0, b.onHandQuantity - b.reservedQuantity)}
+                  </td>
                 </tr>
               ))}
               {balances.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-6 text-center text-stone-500">No batch balances loaded.</td></tr>
+                <tr>
+                  <td colSpan={6} className="px-4 py-6 text-center text-stone-500">
+                    No batch balances loaded.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

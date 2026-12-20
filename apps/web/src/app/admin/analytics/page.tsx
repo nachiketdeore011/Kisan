@@ -72,13 +72,21 @@ export default function AdminAnalyticsPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-medium text-text-primary">Business Analytics</h1>
+          <h1 className="font-display text-3xl font-medium text-text-primary">
+            Business Analytics
+          </h1>
           <p className="mt-1 text-xs text-text-secondary">
-            Asia/Kolkata date boundaries · Confirmed orders only (pending/failed excluded from sales).
+            Asia/Kolkata date boundaries · Confirmed orders only (pending/failed excluded from
+            sales).
           </p>
         </div>
         <div className="flex gap-2">
+          <label htmlFor="analytics-period" className="sr-only">
+            Analytics period
+          </label>
           <select
+            id="analytics-period"
+            name="period"
             value={period}
             onChange={(e) => {
               const next = e.target.value;
@@ -106,7 +114,9 @@ export default function AdminAnalyticsPage() {
         </div>
       </div>
 
-      {error && <div className="rounded-md bg-error-surface px-4 py-3 text-sm text-error">{error}</div>}
+      {error && (
+        <div className="rounded-md bg-error-surface px-4 py-3 text-sm text-error">{error}</div>
+      )}
 
       {overview && (
         <>
@@ -144,7 +154,8 @@ export default function AdminAnalyticsPage() {
                 <div key={seg.channel} className="rounded-lg bg-surface-cream p-4 text-sm">
                   <p className="font-semibold text-brand-primary">{seg.channel}</p>
                   <p className="text-text-secondary">
-                    {seg.confirmedOrders} confirmed order(s) · {formatRupees(seg.confirmedSalesPaise)}
+                    {seg.confirmedOrders} confirmed order(s) ·{' '}
+                    {formatRupees(seg.confirmedSalesPaise)}
                   </p>
                 </div>
               ))}

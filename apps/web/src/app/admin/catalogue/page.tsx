@@ -48,7 +48,7 @@ export default function AdminCataloguePage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10 space-y-6">
+    <div className="mx-auto max-w-5xl px-6 py-10 space-y-6">
       <h1 className="text-2xl font-semibold text-stone-900">Admin Catalogue Management</h1>
       {message && <div className="rounded-md bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">{message}</div>}
       {error && <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">{error}</div>}
@@ -84,6 +84,6 @@ export default function AdminCataloguePage() {
           </tbody>
         </table>
       </div>
-    </main>
+    </div>
   );
 }

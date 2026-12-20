@@ -139,13 +139,21 @@ export default function B2cShoppingCartPage() {
           onSubmit={handleAddItem}
           className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-4 shadow-sm"
         >
+          <label htmlFor="cart-variant-id" className="sr-only">
+            Product variant ID
+          </label>
           <input
+            id="cart-variant-id"
             value={variantInput}
             onChange={(e) => setVariantInput(e.target.value)}
             placeholder="ProductVariant UUID"
             className="flex-1 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-sm"
           />
+          <label htmlFor="cart-add-quantity" className="sr-only">
+            Quantity to add
+          </label>
           <input
+            id="cart-add-quantity"
             type="number"
             min={1}
             value={qtyInput}
@@ -211,6 +219,7 @@ export default function B2cShoppingCartPage() {
                       </div>
                       <button
                         type="button"
+                        aria-label={`Remove ${line.productName} from cart`}
                         onClick={() => void handleRemoveItem(line.lineKey)}
                         className="rounded border border-error/40 px-2.5 py-1 text-xs text-error hover:bg-error-surface"
                       >
@@ -258,7 +267,11 @@ export default function B2cShoppingCartPage() {
                 </div>
               ) : (
                 <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                  <label htmlFor="cart-coupon-code" className="sr-only">
+                    Coupon code
+                  </label>
                   <input
+                    id="cart-coupon-code"
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                     placeholder="Enter coupon code"

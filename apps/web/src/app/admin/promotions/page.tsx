@@ -174,21 +174,34 @@ export default function AdminPromotionsPage() {
             Create Promotion Campaign Proposal
           </h2>
           <div className="grid gap-4 sm:grid-cols-3">
+            <label htmlFor="campaign-code" className="sr-only">
+              Campaign code
+            </label>
             <input
+              id="campaign-code"
               required
               placeholder="Campaign Code (e.g. DIWALI_2026)"
               value={form.campaignCode}
               onChange={(e) => setForm({ ...form, campaignCode: e.target.value.toUpperCase() })}
               className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
             />
+            <label htmlFor="campaign-name" className="sr-only">
+              Campaign name
+            </label>
             <input
+              id="campaign-name"
               required
               placeholder="Campaign Name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
             />
+            <label htmlFor="campaign-type" className="sr-only">
+              Campaign type
+            </label>
             <select
+              id="campaign-type"
+              name="campaignType"
               value={form.campaignType}
               onChange={(e) => setForm({ ...form, campaignType: e.target.value })}
               className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
@@ -201,7 +214,12 @@ export default function AdminPromotionsPage() {
             </select>
           </div>
           <div className="grid gap-4 sm:grid-cols-4">
+            <label htmlFor="campaign-eligibility" className="sr-only">
+              Customer eligibility
+            </label>
             <select
+              id="campaign-eligibility"
+              name="customerEligibility"
               value={form.customerEligibility}
               onChange={(e) => setForm({ ...form, customerEligibility: e.target.value })}
               className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
@@ -210,7 +228,11 @@ export default function AdminPromotionsPage() {
               <option value="B2B">B2B Only</option>
               <option value="BOTH">B2C + B2B</option>
             </select>
+            <label htmlFor="campaign-discount-bps" className="sr-only">
+              Discount in basis points
+            </label>
             <input
+              id="campaign-discount-bps"
               type="number"
               min={1}
               max={10000}
@@ -219,20 +241,34 @@ export default function AdminPromotionsPage() {
               placeholder="Discount bps (1000 = 10%)"
               className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
             />
+            <label htmlFor="campaign-starts-at" className="sr-only">
+              Campaign start date and time
+            </label>
             <input
+              id="campaign-starts-at"
+              name="startsAt"
               type="datetime-local"
               value={form.startsAt}
               onChange={(e) => setForm({ ...form, startsAt: e.target.value })}
               className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
             />
+            <label htmlFor="campaign-ends-at" className="sr-only">
+              Campaign end date and time
+            </label>
             <input
+              id="campaign-ends-at"
+              name="endsAt"
               type="datetime-local"
               value={form.endsAt}
               onChange={(e) => setForm({ ...form, endsAt: e.target.value })}
               className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
             />
           </div>
+          <label htmlFor="campaign-description" className="sr-only">
+            Customer-facing offer description
+          </label>
           <input
+            id="campaign-description"
             required
             placeholder="Customer-facing offer description"
             value={form.customerDescription}

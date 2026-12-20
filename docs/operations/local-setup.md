@@ -10,18 +10,38 @@
 
 ## Windows and OneDrive installation
 
-If `pnpm install --frozen-lockfile` reports `os error 32` while importing into
-`node_modules/.pnpm`, stop overlapping package-manager commands and close active
-processes that have open handles to the repository:
+The frozen install succeeded from the non-OneDrive clone at `C:\dev\Kisan` on
+2026-12-20. The original OneDrive checkout's file-sharing violation was not
+reproduced here, so the exact process or handle that caused it remains
+unverified. Do not treat the non-OneDrive install as proof that the OneDrive
+checkout is repaired.
+
+If `pnpm install --frozen-lockfile` reports `os error 32` under
+`node_modules/.pnpm`, first close VS Code windows that have the checkout open
+and pause OneDrive sync for the checkout. Inspect candidate processes without
+stopping unrelated applications:
 
 ```powershell
-Get-CimInstance Win32_Process |
-  Where-Object { $_.Name -match 'pnpm|node|Code|OneDrive' } |
-  Select-Object ProcessId,Name,ExecutablePath
+$processes = Get-CimInstance Win32_Process |
+  Where-Object { $_.Name -match '^(node|pnpm|Code|OneDrive|Antigravity)(\.exe)?$' }
+$processes | Select-Object ProcessId,Name,ExecutablePath
+$processes |
+  Where-Object { $_.CommandLine -match '\\KISAN(\\|$)' } |
+  Select-Object ProcessId,Name,ExecutablePath,CommandLine
 ```
 
-Do not delete active dependency files or stop unrelated shared services blindly.
-The reliable workaround is to use a local, non-synchronized directory:
+Review command lines locally; do not paste them into tickets or chats because
+they may contain arguments you consider private. Close applications normally.
+Only if a `node.exe` or `pnpm` process is confirmed to belong to this checkout
+and is no longer doing work, stop that specific process by its verified PID:
+
+```powershell
+Stop-Process -Id <verified-process-id>
+```
+
+Do not terminate processes by name, delete active dependency files, or stop
+unrelated services. The reliable workaround is to clone into a local,
+non-synchronized directory (use a destination that does not already exist):
 
 ```powershell
 New-Item -ItemType Directory -Force -Path C:\dev
@@ -33,8 +53,8 @@ pnpm db:generate
 pnpm db:validate
 ```
 
-The non-OneDrive clone avoids repository and `node_modules` synchronization locks.
-Use a separate pnpm store or VS Code process if Windows Defender or another
-application continues holding the local dependency files.
+The clean clone's frozen install passed in this environment. If another
+application continues holding local dependency files, close it normally and
+retry; do not remove the original checkout until the new clone is verified.
 
 PostgreSQL, Redis and MinIO bind to localhost by default. Do not commit `.env` files or real credentials.

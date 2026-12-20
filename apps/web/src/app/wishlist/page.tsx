@@ -70,7 +70,7 @@ export default function WishlistPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
         <div>
           <p className="text-xs font-semibold tracking-[0.2em] text-brand-secondary uppercase">
@@ -138,6 +138,6 @@ export default function WishlistPage() {
       )}
 
       <RecentlyViewedStrip />
-    </main>
+    </div>
   );
 }

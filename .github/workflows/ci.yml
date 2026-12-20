@@ -124,6 +124,9 @@ jobs:
       - name: Dependency audit
         run: pnpm audit --audit-level=high
 
+      - name: Build
+        run: pnpm build
+
       - name: Start API for browser tests
         env:
           NODE_ENV: test
@@ -151,6 +154,16 @@ jobs:
           cat /tmp/kisan-browser-api.log
           exit 1
 
+      - name: Verify API for controlled load test
+        run: curl -fsS http://127.0.0.1:4000/api/v1/health/readiness >/dev/null
+
+      - name: Controlled load test
+        env:
+          LOAD_TEST_BASE_URL: http://127.0.0.1:4000
+          LOAD_TEST_DURATION_SECONDS: 10
+          LOAD_TEST_CONCURRENT_USERS: 5
+        run: pnpm test:load
+
       - name: Install Playwright Chromium
         run: pnpm --filter @kisan/web test:e2e:install
 
@@ -166,19 +179,6 @@ jobs:
           name: playwright-results
           path: apps/web/test-results
           if-no-files-found: warn
-
-      - name: Build
-        run: pnpm build
-
-      - name: Verify API for controlled load test
-        run: curl -fsS http://127.0.0.1:4000/api/v1/health/readiness >/dev/null
-
-      - name: Controlled load test
-        env:
-          LOAD_TEST_BASE_URL: http://127.0.0.1:4000
-          LOAD_TEST_DURATION_SECONDS: 10
-          LOAD_TEST_CONCURRENT_USERS: 5
-        run: pnpm test:load
 
       - name: Stop API load-test server
         if: always()

@@ -3,7 +3,7 @@ import { siteConfig } from '@/lib/site-config';
 
 export default function OurStoryPage() {
   return (
-    <main className="mx-auto max-w-4xl space-y-10 px-4 py-14 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-4xl space-y-10 px-4 py-14 sm:px-6 lg:px-8">
       <header className="space-y-4 border-b border-border pb-8">
         <p className="text-xs font-semibold tracking-[0.2em] text-brand-secondary uppercase">
           Our Story &amp; Quality Approach
@@ -48,6 +48,6 @@ export default function OurStoryPage() {
           Browse Catalogue
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

@@ -162,7 +162,11 @@ export default function BusinessProfilePage() {
               </h2>
 
               <form onSubmit={handleAddMember} className="flex gap-2">
+                <label htmlFor="business-member-user-id" className="sr-only">
+                  User ID to authorize
+                </label>
                 <input
+                  id="business-member-user-id"
                   value={memberUserId}
                   onChange={(e) => setMemberUserId(e.target.value)}
                   placeholder="User UUID to authorize"

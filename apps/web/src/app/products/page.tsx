@@ -59,7 +59,7 @@ export default function ProductsPage() {
   }, [loadProducts]);
 
   return (
-    <main className="mx-auto max-w-7xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
         <div>
           <p className="text-xs font-semibold tracking-[0.2em] text-brand-secondary uppercase">
@@ -85,6 +85,7 @@ export default function ProductsPage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            aria-pressed={selectedCategory === ''}
             onClick={() => {
               setSelectedCategory('');
               void loadProducts({ q: search, cat: '', s: sort, stock: inStockOnly });
@@ -101,6 +102,7 @@ export default function ProductsPage() {
             <button
               key={cat.id}
               type="button"
+              aria-pressed={selectedCategory === cat.slug}
               onClick={() => {
                 setSelectedCategory(cat.slug);
                 void loadProducts({ q: search, cat: cat.slug, s: sort, stock: inStockOnly });
@@ -117,12 +119,22 @@ export default function ProductsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="product-search" className="sr-only">
+            Search products
+          </label>
           <input
+            id="product-search"
+            type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
-                void loadProducts({ q: search, cat: selectedCategory, s: sort, stock: inStockOnly });
+                void loadProducts({
+                  q: search,
+                  cat: selectedCategory,
+                  s: sort,
+                  stock: inStockOnly,
+                });
               }
             }}
             placeholder="Filter by keyword..."
@@ -140,7 +152,12 @@ export default function ProductsPage() {
             />
             In stock only
           </label>
+          <label htmlFor="product-sort" className="sr-only">
+            Sort products
+          </label>
           <select
+            id="product-sort"
+            name="sort"
             value={sort}
             onChange={(e) => {
               const next = e.target.value as typeof sort;
@@ -166,7 +183,10 @@ export default function ProductsPage() {
       {loading ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((k) => (
-            <div key={k} className="h-80 animate-pulse rounded-lg border border-border bg-surface-cream" />
+            <div
+              key={k}
+              className="h-80 animate-pulse rounded-lg border border-border bg-surface-cream"
+            />
           ))}
         </div>
       ) : products.length > 0 ? (
@@ -182,6 +202,6 @@ export default function ProductsPage() {
       )}
 
       <RecentlyViewedStrip />
-    </main>
+    </div>
   );
 }

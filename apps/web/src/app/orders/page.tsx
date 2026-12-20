@@ -63,7 +63,7 @@ export default function OrdersPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10 space-y-6">
+    <div className="mx-auto max-w-4xl px-6 py-10 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-stone-900">Your Orders</h1>
         <div className="flex gap-3 text-sm">
@@ -111,6 +111,6 @@ export default function OrdersPage() {
           <p className="text-sm text-stone-500">No orders placed yet.</p>
         )}
       </div>
-    </main>
+    </div>
   );
 }

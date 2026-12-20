@@ -166,7 +166,12 @@ export default function BusinessCartPage() {
                 </div>
               ) : (
                 <form onSubmit={handleApplyB2bCoupon} className="flex gap-2">
+                  <label htmlFor="b2b-coupon-code" className="sr-only">
+                    B2B coupon code
+                  </label>
                   <input
+                    id="b2b-coupon-code"
+                    name="couponCode"
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                     placeholder="B2B Coupon code"

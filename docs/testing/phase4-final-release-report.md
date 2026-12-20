@@ -1,111 +1,123 @@
 # Phase 4 Final Engineering Report
 
-## A. Overall project status
+**Verification date:** 2026-12-20
 
-- **Source implementation complete:** Partially complete; Phase 4 repository foundations are implemented, with external and full live workflow verification remaining.
-- **Gap closure implementation:** CI now includes PostgreSQL/Redis/MinIO services, migrations, API E2E, Playwright, axe reporting, dependency audit and a controlled load step.
-- **Gap closure local evidence:** Frozen install passed in `C:\dev\Kisan`; 19 Playwright tests passed; axe reported zero violations in the seven scoped routes; 18 API E2E suites/60 tests passed; load test measured 5061 requests/506.1 RPS/8.92 ms median/15.55 ms p95/26.75 ms p99/0% errors.
-- **Local installation verified:** `pnpm install --frozen-lockfile` passed in the clean non-OneDrive clone at `C:\dev\Kisan`. The original OneDrive workspace may still encounter file-sharing violations if VS Code, OneDrive or other processes hold `node_modules/.pnpm` handles.
-- **Windows frozen install:** Exact process identification and manual PowerShell procedures are documented in [local-setup.md](../operations/local-setup.md).
-- **Local startup verified:** API, worker and Next.js startup passed. PostgreSQL, Redis and MinIO were healthy; the MinIO healthcheck was corrected to use `mc alias` and `mc ready`.
-- **Functional workflows verified:** API unit suite and complete API E2E suite passed. Live browser smoke and responsive checks passed.
-- **Security review completed:** Repository-level review completed; external provider and legal verification remain.
-- **Performance baseline established:** A 10-second local load probe passed.
-- **Production configuration prepared:** Environment guards, private provider constraints and security headers are prepared.
-- **External integrations ready:** Blocked by credentials and sandbox validation.
-- **Production launch approved or blocked:** Blocked.
+**Workspace:** `C:\dev\Kisan` (non-OneDrive clone)
 
-## CI and dependency remediation
+**Current classification:** **LOCAL TESTING READY — conditional**
 
-- Original CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50521303391
-- Failed job/step: `verify` / `Typecheck`.
-- Exact cause: API typecheck could not resolve `@kisan/contracts` because the shared contracts package declarations had not been built before recursive workspace typecheck.
-- Fix: added a contracts build step to `.github/workflows/ci.yml` and changed root `typecheck` to build `@kisan/contracts` first.
-- Remediation run: https://github.com/nachiketdeore011/Kisan/actions/runs/50526313042
-- Remediation run failure: contract resolution passed, but API typecheck found a missing `OrderStatus` import in `test/promotions.e2e-spec.ts`.
-- Follow-up fix: added the `OrderStatus` Prisma enum import and reran local API typecheck and payment unit tests.
-- Third CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50526559403
-- Third CI failure: worker typecheck could not resolve `@kisan/api/worker-runtime` because API declarations had not been built.
-- Fourth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50526807821
-- Fourth CI failure: three unit suites could not load MinIO because the first stream-json override changed the legacy `stream-json/jsonl/Parser.js` export.
-- Compatibility remediation: incompatible stream-json 3.7 overrides and patches were removed. The latest online `pnpm audit` reports 3 moderate transitive findings in `apps__api>minio>stream-json`; no blind major override is used.
-- Fifth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527346915
-- Fifth CI failure: the stream-json patch hunk declared an incorrect added-line count and was rejected before dependency installation.
-- Sixth CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527532196
-- Sixth CI failure: lockfile did not record the newly configured `patchedDependencies` entry; lockfile-only resolution was rerun and audit remained clean.
-- Seventh CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50527715763
-- Seventh CI failure: API unit tests passed; worker unit tests could not import missing `apps/worker/dist` artifacts because unit tests ran before the build.
-- Worker CI remediation: worker build now precedes unit tests, and the CI job provides a Redis 7 health-checked service for queue tests.
-- Successful CI run: https://github.com/nachiketdeore011/Kisan/actions/runs/50528725695
-- Successful CI commit SHA: `e344662c6231a861a3666bdbc323651bf31fc099`
-- Dependency audit: narrowed transitive overrides remain for `decode-uri-component`, `effect`, and `glob`; online `pnpm audit` currently reports 3 moderate transitive findings.
-- Gap-closure CI: the workflow provisions PostgreSQL, Redis and MinIO and executes migrations, API E2E, worker/unit tests, Playwright, axe and load coverage.
+**CI for the remediation commit:** Pending; do not treat run #19 as a pass.
 
-## B. Task completion matrix
+## Executive summary
 
-| Task | Files changed | Status | Tests/evidence | Remaining blockers |
-| --- | --- | --- | --- | --- |
-| 35 SEO, accessibility, performance | Web layout/config/routes, env examples | Implemented | Next production build passed; 19 Playwright tests passed; axe report has 0 violations in 7 scoped routes | Live Core Web Vitals remain |
-| 36 Security and privacy | API Helmet setup, env, Docker, security docs | Implemented | 146 API unit tests passed; provider credential guards and authorization tests passed; online audit found 3 moderate transitive findings | External provider credentials, legal pages and CA GST review |
-| 37 Integration and load testing | Load script, CI workflow, test docs | Implemented | 18 API E2E suites/60 tests passed; 19 Playwright tests passed; 5061-request load probe passed | Live GitHub Actions run for the gap-closure commit remains |
-| 38 Operations and release readiness | Docker compose, README, operations/docs | Implemented | Fresh migrations, API/worker/web startup, PostgreSQL/Redis/MinIO health and isolated backup/restore passed | External provider staging remains |
+The original CI run #19 passed installation, environment checks, migrations,
+builds, lint, typecheck, unit tests, API E2E, dependency threshold audit, API
+startup and Chromium installation. It failed at the **Playwright E2E tests**
+because axe reported the product sort `<select>` on `/products` had no
+accessible name (`select-name`). The dropdown now has an explicit label. Local
+verification also found and fixed additional unnamed controls, low-contrast
+unauthenticated error text and a borderline inventory empty-state contrast.
+The expanded local browser suite passes; the remediation commit still requires
+a real successful GitHub Actions run.
 
-## C. Functional test results
+The current online dependency audit is not clean: three moderate transitive
+`stream-json` advisories remain. External provider, legal, tax and company data
+remain unverified. No production deployment is approved.
 
-- API unit tests: 42 suites, 146 tests passed.
-- API build: passed.
-- API typecheck: passed.
-- API lint: passed.
-- Web typecheck: passed.
-- Web production build: passed.
-- Prisma generation: passed.
-- Prisma validation: passed.
-- Environment validation: passed.
-- PostgreSQL health: passed.
-- Redis health: passed.
-- MinIO endpoint direct HTTP check: 200.
-- Local load: 5,061 requests, 506.1 RPS, median 8.92 ms, p95 15.55 ms, p99 26.75 ms, 0% errors.
-- API E2E: 18 suites passed, 60 tests passed on a fresh isolated `kisan_gap_verify` database.
-- Browser: 19 Playwright tests passed; accessibility/axe report has 0 violations across `/`, `/products`, `/search`, `/cart`, `/checkout`, `/account`, `/admin`.
-- Playwright CLI package run: passed in `C:\dev\Kisan` with Chromium and browser OS dependencies.
-- Backup/restore: `kisan_gap_verify` backup restored into `kisan_gap_restore`; users=55, customer_orders=42, payments=36, invoices=15.
+## Verification results
 
-## D. Security findings
+| Area / command                              | Executed                 | Actual result                                                                                                      | Failure, fix or remaining blocker                                          |
+| ------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`            | Yes                      | Passed in `C:\dev\Kisan`; lockfile unchanged.                                                                      | The original OneDrive file-lock cause was not reproduced.                  |
+| `pnpm env:check`                            | Yes                      | Exit 0; reported no `.env`.                                                                                        | No configured application values were validated.                           |
+| `pnpm db:generate` / `pnpm db:validate`     | Yes                      | Both passed.                                                                                                       | None.                                                                      |
+| `pnpm db:migrate:deploy`                    | Yes                      | 27 migrations applied to fresh isolated database `kisan_task40_verify`.                                            | No development or business database was used.                              |
+| `pnpm lint` / `pnpm typecheck`              | Yes                      | Both passed.                                                                                                       | None.                                                                      |
+| `pnpm test`                                 | Yes                      | API: 42 suites/146 tests; web: 7 tests; contracts: 2 tests; worker: 8 tests; all passed.                           | None.                                                                      |
+| `pnpm build`                                | Yes                      | Full workspace build passed.                                                                                       | None.                                                                      |
+| `pnpm --filter @kisan/web test:e2e:install` | Yes                      | Passed on Windows.                                                                                                 | CI still installs Chromium and OS dependencies on Ubuntu.                  |
+| `pnpm test:e2e:api`                         | Yes                      | 18 suites/60 tests passed against `kisan_task40_verify`.                                                           | No live payment or messaging providers used.                               |
+| `pnpm test:e2e:web`                         | Yes                      | 54 Playwright tests passed.                                                                                        | Authenticated admin workflows are not covered.                             |
+| axe accessibility scan                      | Yes                      | 34 routes, zero reported violations.                                                                               | Automated checks are not WCAG conformance evidence; see limitations below. |
+| Responsive checks                           | Yes                      | 13 routes at 375px, 768px and 1440px; no horizontal overflow.                                                      | Not every route/state was measured at every viewport.                      |
+| `pnpm test:load`                            | Yes                      | 4,307 requests/10 seconds, 430.7 req/s, median 10.88 ms, p95 16.82 ms, p99 21.66 ms, 0% errors.                    | Local modest baseline only; not a production-capacity claim.               |
+| `pnpm audit`                                | Yes, online              | Three moderate findings; command exited 1.                                                                         | `stream-json` compatibility limitation described below.                    |
+| `pnpm audit --audit-level=high`             | Yes                      | Exit 0; still printed all three moderate findings.                                                                 | Threshold is not a clean audit or suppression of findings.                 |
+| Docker services                             | Yes                      | PostgreSQL, Redis and MinIO reported healthy; API readiness returned HTTP 200; three private buckets were present. | Local containers only.                                                     |
+| Backup/restore                              | Prior isolated rehearsal | Prior report records restore into a separate database and table counts.                                            | Not repeated for this verification.                                        |
+| GitHub Actions run #19                      | Yes                      | Failed at Playwright E2E.                                                                                          | Remediation commit's run is pending.                                       |
 
-- **Critical:** None identified in executed source checks.
-- **High:** None identified; real provider verification remains external.
-- **Medium:** Razorpay/Cashfree sandbox transactions and signed webhooks require credentials. GST HSN/tax treatment requires CA review. Final legal policy content and GitHub Actions execution remain outstanding.
-- **Medium:** Current online `pnpm audit` reports 3 moderate transitive findings in `apps__api>minio>stream-json`. The latest MinIO 8.0.7 remains CommonJS-compatible with 1.x stream-json; no unsafe major override or suppression is used.
-- **Low:** Browser and axe automation have completed locally; manual WCAG review remains required.
-- **Informational:** Placeholder brand/domain values must not be presented as verified company information.
+The automated report is saved at
+[accessibility-results.json](./accessibility-results.json); CI uploads generated
+route reports and Playwright artifacts under `apps/web/test-results/`.
 
-## E. Performance results
+## CI failure and remediation
 
-Local modest load test against API readiness and catalogue category endpoints:
+- Failed run: [GitHub Actions #19](https://github.com/nachiketdeore011/Kisan/actions/runs/50615289508)
+- Job: `verify`
+- Failed step: `Playwright E2E tests`
+- Exact cause: axe `select-name` violation on the product sorting control on
+  `/products`; the sort `<select>` had no associated accessible name.
+- Fixes: explicit labels and IDs for form controls; `aria-pressed` for category
+  and product-pack selections; one page-level main landmark rather than nested
+  `main` elements; improved text contrast in B2B/promotions error banners and
+  the inventory empty state.
+- CI ordering: full build and the modest load test now run before Playwright.
+  Run #19 stopped at Playwright, so its later build/load steps were skipped.
+- The new workflow run must be checked after push; no CI success is claimed
+  until GitHub reports the remediation commit successful.
 
-- Duration: 10 seconds
-- Concurrent users: 5
-- Requests: 3,456
-- Throughput: 345.6 RPS
-- Median: 11.10 ms
-- p95: 28.62 ms
-- p99: 77.49 ms
-- Error rate: 0%
+## Changed files
 
-This is a local baseline, not production-scale capacity.
+- `.github/workflows/ci.yml`: runs build and controlled load test before browser
+  tests; preserves the existing service setup and uploads Playwright artifacts.
+- `apps/web/e2e/accessibility.spec.ts`: expands axe coverage to 34 routes,
+  includes isolated mocked product details, responsive checks and keyboard/
+  selection-state assertions.
+- `apps/web/playwright.config.ts`: uses isolated local port 3101 and avoids
+  reusing arbitrary local servers; CI serves the prebuilt app.
+- `apps/web/eslint.config.mjs`: excludes generated Playwright reports from
+  source linting.
+- Storefront, account, checkout, contact, B2B and admin pages: add associated
+  labels/IDs, preserve single main landmark, and correct reported contrast.
+- `docs/testing/accessibility-results.json` and the testing, security,
+  operations and release documents: record executed evidence and limitations.
 
-## F. External dependencies
+## Dependency audit findings
 
-- Razorpay or Cashfree account/credentials and signed sandbox webhook tests.
-- Email, SMS and WhatsApp providers.
-- Final domain and verified brand assets.
-- Verified company address and legal details.
-- GSTIN and CA-approved HSN/tax configuration.
-- Privacy, terms and refund/return policies.
-- English, Marathi and Hindi content review.
+The online audit reports three moderate advisories affecting transitive
+`stream-json@1.9.1`, pulled by direct API dependency `minio@8.0.7`. MinIO
+declares `stream-json@^1.8.0`; advisory fixed versions are `>=3.6.0`, outside
+that declared major range. A prior forced 3.x override broke MinIO's
+`stream-json/jsonl/Parser.js` integration. No override or suppression was
+introduced, and the lockfile was not changed to conceal the findings.
 
-## G. Final release decision
+The currently audited three moderate findings do not reproduce the earlier
+12-finding count. This is not a zero-vulnerability result; re-audit after a
+compatible MinIO update.
 
-**LOCAL TESTING READY — The application works locally, but further business and production validation is required.**
+## Accessibility limitations and external blockers
 
-The evidence supports local source and API verification, but not staging or production approval. GitHub Actions, live browser/API workflows, real provider sandbox verification and business/legal validation remain blockers.
+axe-core 4.14.1 scanned WCAG 2 A/AA, 2.1 A/AA and 2.2 AA tags. Customer,
+B2B and admin routes were scanned in unauthenticated states. The product-detail
+route used mocked test data. Authenticated admin/customer workflows, screen
+reader behavior, manual keyboard/focus review and assistive-technology testing
+remain open. Do not claim WCAG compliance from these scans.
+
+Still unverified: payment gateway sandbox credentials and signed webhooks;
+email/SMS/WhatsApp credentials and delivery; CA-approved GST/HSN/tax
+configuration; legal company information; approved privacy, terms and refund
+policies; final domain and brand; production HTTPS/CORS; and translated content.
+
+The Windows OneDrive lock itself remains unverified. Frozen installation passed
+in the non-OneDrive `C:\dev\Kisan` clone; the exact locking process/handle in the
+original OneDrive checkout was not identified. Safe manual steps are in
+[local-setup.md](../operations/local-setup.md).
+
+## Release decision
+
+**LOCAL TESTING READY — conditional.** Local unit, build, API E2E, browser,
+accessibility and modest load checks passed. GitHub Actions for the remediation
+commit is still pending, three moderate dependency advisories remain, and
+external/legal/provider and manual accessibility checks are outstanding.
+Staging and production approval are not supported by this evidence.

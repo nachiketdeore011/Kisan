@@ -121,14 +121,23 @@ export default function AdminCouponsPage() {
         >
           <h2 className="font-display text-lg font-semibold text-text-primary">Create Coupon</h2>
           <div className="grid gap-4 sm:grid-cols-3">
+            <label htmlFor="coupon-code" className="sr-only">
+              Coupon code
+            </label>
             <input
+              id="coupon-code"
               required
               placeholder="Coupon Code"
               value={form.code}
               onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
               className="rounded-md border border-border-strong bg-surface px-3 py-2 font-mono text-sm uppercase"
             />
+            <label htmlFor="coupon-campaign" className="sr-only">
+              Coupon campaign
+            </label>
             <select
+              id="coupon-campaign"
+              name="campaignId"
               required
               value={form.campaignId}
               onChange={(e) => setForm({ ...form, campaignId: e.target.value })}
@@ -141,7 +150,11 @@ export default function AdminCouponsPage() {
                 </option>
               ))}
             </select>
+            <label htmlFor="coupon-customer-limit" className="sr-only">
+              Per-customer usage limit
+            </label>
             <input
+              id="coupon-customer-limit"
               type="number"
               min={1}
               value={form.perCustomerUsageLimit}
@@ -153,7 +166,11 @@ export default function AdminCouponsPage() {
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
+            <label htmlFor="coupon-discount-bps" className="sr-only">
+              Discount in basis points
+            </label>
             <input
+              id="coupon-discount-bps"
               type="number"
               min={1}
               max={10000}
@@ -162,7 +179,11 @@ export default function AdminCouponsPage() {
               placeholder="Discount bps"
               className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
             />
+            <label htmlFor="coupon-min-order-value" className="sr-only">
+              Minimum order value in paise
+            </label>
             <input
+              id="coupon-min-order-value"
               type="number"
               min={0}
               value={form.minOrderValuePaise}
@@ -172,7 +193,11 @@ export default function AdminCouponsPage() {
               placeholder="Min order paise"
               className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
             />
+            <label htmlFor="coupon-global-limit" className="sr-only">
+              Global usage limit
+            </label>
             <input
+              id="coupon-global-limit"
               type="number"
               min={1}
               value={form.globalUsageLimit}
