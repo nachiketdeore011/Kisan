@@ -125,16 +125,31 @@ command starts each workspace's existing development script in parallel.
 | --- | --- |
 | `pnpm dev` | Start the API, worker, and storefront together |
 | `pnpm dev:api` | Start NestJS API (`http://localhost:4000/api/v1`) |
-| `pnpm dev:web` | Start Next.js storefront (`http://localhost:3000`) |
+| `pnpm dev:web` | Start Next.js storefront (default: `http://localhost:3000`) |
 | `pnpm dev:worker` | Auto-builds missing `@kisan/api` / worker artifacts, then runs `tsc --watch` + `node --watch` |
 | `pnpm --filter @kisan/worker start:prod` | Start compiled production worker daemon |
 | `pnpm db:health` | Check API readiness endpoint (`/api/v1/health/readiness`) |
 
+Next.js respects the standard `PORT` environment variable. If port 3000 is
+already occupied, run the storefront on port 3001:
+
+**PowerShell:**
+```powershell
+$env:PORT = "3001"
+pnpm dev:web
+```
+
+**Bash/macOS/Linux:**
+```bash
+PORT=3001 pnpm dev:web
+```
+
 Local service ports are PostgreSQL `5432`, Redis `6379`, MinIO API `9000`,
-MinIO console `9001`, API `4000`, and storefront `3000`. To stop application
-processes, press `Ctrl+C` in the terminal running `pnpm dev`; stop only local
-infrastructure with `pnpm infra:down`. This stops containers without deleting
-their persistent Docker volumes.
+MinIO console `9001`, and API `4000`. The storefront uses `3000` by default
+or the configured `PORT`. To stop application processes, press `Ctrl+C` in
+the terminal running `pnpm dev`; stop only local infrastructure with
+`pnpm infra:down`. This stops containers without deleting their persistent
+Docker volumes.
 
 No default company, product, customer, or business records are seeded. Use
 verified company/product information for local development; automated tests
