@@ -35,11 +35,26 @@ pnpm dev
 ```
 
 Or run separately with `pnpm dev:api`, `pnpm dev:worker`, and `pnpm dev:web`.
-The storefront is at `http://localhost:3000`, API at
-`http://localhost:4000/api/v1`, PostgreSQL at `localhost:5432`, Redis at
-`localhost:6379`, MinIO API at `http://localhost:9000`, and MinIO console at
-`http://localhost:9001`. API readiness is
-`http://localhost:4000/api/v1/health/readiness`.
+The storefront uses Next.js's default port 3000 and respects the standard
+`PORT` environment variable. If another application (for example Grafana)
+already uses port 3000, start the storefront on 3001:
+
+```powershell
+$env:PORT = "3001"
+pnpm dev:web
+```
+
+For Bash/macOS/Linux:
+
+```bash
+PORT=3001 pnpm dev:web
+```
+
+The storefront is then at `http://localhost:3001`; otherwise it is at
+`http://localhost:3000`. API at `http://localhost:4000/api/v1`,
+PostgreSQL at `localhost:5432`, Redis at `localhost:6379`, MinIO API at
+`http://localhost:9000`, and MinIO console at `http://localhost:9001`.
+API readiness is `http://localhost:4000/api/v1/health/readiness`.
 
 Bootstrap the first admin only after migrations and build, using the
 environment-variable instructions in the repository README. Stop app processes
